@@ -343,7 +343,9 @@ body{max-width:100vw}
 .drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;height:var(--dh,0px);background:var(--bg);box-shadow:0 -8px 24px rgba(34,35,46,.18);display:flex;flex-direction:column;transition:height .3s;overflow:hidden}
 .dbar{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 18px;flex:none}
 .dbar b{font-family:Archivo,sans-serif;font-stretch:120%;font-weight:800;font-size:16px}
-.dbar span{color:var(--mute);font-size:13px;flex:1}
+.dbar #dstat{color:var(--mute);font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.phone .dbar #dstat .rest{display:none}
+html.phone .dbar{gap:8px;padding:6px 10px}
 .dbar .sync{color:var(--teal);font-weight:600}
 .dbar button{width:40px;height:40px;border-radius:10px;font-size:15px;font-weight:700;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
 .bpod{position:fixed;z-index:7;bottom:calc(106px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:12px;padding:12px 14px;border-radius:18px;width:176px}
@@ -362,7 +364,9 @@ body{max-width:100vw}
 @keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 /* iPad/iPhone Safari stretches an iframe to its page's width unless it is pinned like this */
 #dbody{position:relative;overflow:hidden}
-.drawer iframe{position:absolute;top:0;left:0;bottom:0;border:0;width:1px;min-width:100%;max-width:100%;height:100%;background:#000}
+.drawer iframe{position:absolute;top:0;left:0;bottom:0;border:0;width:1px;min-width:100%;max-width:100%;height:100%;background:var(--bg);opacity:0;transition:opacity .25s}
+.drawer iframe.on{opacity:1}
+#dbody .dload{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;pointer-events:none}
 .dfall{flex:1;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute)}
 .dfall a{color:var(--pur);font-weight:600}
 body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
@@ -969,7 +973,9 @@ function nextBar(){const bar=16*stepDur();let t=barT;while(t<AC.currentTime+.05)
 function realign(){if(S.playing&&AC)bass('play',{at:toEpoch(nextBar()),bpm:S.bpm});}
 function realignSoon(){clearTimeout(alignT);alignT=setTimeout(realign,350);}
 let dState='closed';
-function setDH(){const ph=document.documentElement.classList.contains('phone');const h=dState==='open'?Math.round(innerHeight*(dTall?.8:(ph?.62:.5))):0;document.documentElement.style.setProperty('--dh',h+'px');}
+function setDH(){const ph=document.documentElement.classList.contains('phone');const f=dTall?.8:(ph?.62:.5);
+  // svh = the smallest viewport height: it doesn't change when the browser bars slide in or out
+  const h=dState==='open'?(CSS.supports('height','1svh')?Math.round(f*100)+'svh':Math.round(innerHeight*f)+'px'):'0px';document.documentElement.style.setProperty('--dh',h);}
 // closed: bassline stopped · open: drawer shown · min: drawer folded away, bassline keeps playing
 function setBass(st){
   const d=$('drawer'),was=dState;dState=st;if(st!=='min')podOpen=false;
@@ -982,14 +988,18 @@ function setBass(st){
   setDH();
   if(st!=='closed'&&!$('dbody').firstChild){
     if(location.hostname==='raymalonemac.github.io'){
-      $('dbody').innerHTML='<iframe id="bassFrame" title="BASSLINER303" allow="autoplay; midi" src="'+BASS_URL+'"></iframe>';
+      $('dbody').innerHTML='<div class="dload">Loading BASSLINER303…</div><iframe id="bassFrame" title="BASSLINER303" allow="autoplay; midi" src="'+BASS_URL+'"></iframe>';
+      // safety net: show it anyway if the ready message never comes
+      setTimeout(()=>{const f=$('bassFrame');if(f)f.classList.add('on');},6000);
     }else{
       $('dbody').innerHTML='<div class="dfall"><p>The synced bassline runs on the published site.<br><a href="https://raymalonemac.github.io/beatliner1000/">Open BEATLINER1000 on raymalonemac.github.io</a></p></div>';
     }
   }
 }
 addEventListener('message',e=>{const m=e.data||{};if(m.src!=='bassliner'||m.cmd!=='ready'||e.source!==bassWin())return;
-  bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('smiley').classList.toggle('live',dState==='min');podUI();$('dstat').innerHTML='<span class="sync">● In sync</span> · tempo, play, stop and Generate follow the drums';});
+  bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('smiley').classList.toggle('live',dState==='min');podUI();$('dstat').innerHTML='<span class="sync">● In sync</span><span class="rest"> · tempo, play, stop and Generate follow the drums</span>';
+  // let the bassline finish its first layout before showing it, so it doesn't flicker in
+  setTimeout(()=>{const f=$('bassFrame');if(f)f.classList.add('on');const l=document.querySelector('#dbody .dload');if(l)l.remove();},450);});
 // smiley: closed -> tap opens · minimized -> tap shows the faders, long press opens the drawer
 let lpT=null,longP=false;
 const sm=$('smiley');
@@ -1006,7 +1016,7 @@ try{smOn(localStorage.getItem('beatliner1000.smiley')==='1');}catch(e){smOn(fals
 $('smOn').addEventListener('change',e=>smOn(e.target.checked,true));
 $('dsm').innerHTML=$('smiley').querySelector('svg').outerHTML;$('dsm').addEventListener('click',()=>setBass('min'));
 $('dbig').addEventListener('click',()=>{dTall=!dTall;setDH();});
-addEventListener('resize',setDH);
+let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;setDH();}});
 // three bass faders over the smiley while the drawer is folded away
 const PW=()=>$('bpod').querySelector('.vfad').clientWidth-20;
 function drawFad(el){const a=bassApi(),id=el.dataset.id;if(!a)return;const n=Math.max(0,Math.min(1,a.get(id)));
