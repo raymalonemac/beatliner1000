@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="BEATLINER1000: generate electronic dance music drum patterns by genre, hear them, tweak them, export MIDI and get step-by-step instructions for your drum machine.">
+<title>BEATLINER1000</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a serious instrument, calm and tactile, for people who make dance music.
+   IDEA: the front panel of a drum machine, moulded in soft light plastic.
+   PICTURE: the step sequencer itself, 10 tracks x 16 pads, is the page.
+   COLOUR and TYPE: light neumorphic base, purple main accent, teal secondary; Archivo wide for the wordmark and labels, Inter for text.
+   LAYOUT: wordmark, transport strip, sequencer, then instrument + master FX, then scribe + style. */
+:root{color-scheme:light;--bg:#e4e7ee;--hi:#ffffff;--lo:#c2c7d3;--ink:#22232e;--mute:#62677a;--pur:#5b3fd1;--pur2:#3e27a3;--teal:#0f8f87;--r:14px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.raised{background:var(--bg);box-shadow:6px 6px 14px var(--lo),-6px -6px 14px var(--hi);border-radius:var(--r)}
+.inset{background:var(--bg);box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);border-radius:var(--r)}
+button,select,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;background:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visible{outline:2px solid var(--pur);outline-offset:3px}
+button:active{transform:translateY(1px)}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
+h2{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:20px;line-height:1.1;margin:0}
+.panel{padding:clamp(14px,2.4vw,26px)}
+.tbtn{min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px}
+.mark{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.01em;margin:0}
+.mark span{color:var(--pur)}
+.sub{margin:6px 0 0;color:var(--mute);font-size:15px;max-width:52ch}
+.seg{display:flex;padding:5px;gap:4px}
+.seg button{background:transparent;padding:10px 14px;min-height:44px;border-radius:10px;font-family:Archivo,sans-serif;font-stretch:110%;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{color:var(--ink);background:var(--bg);box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.lab{font-size:13px;color:var(--mute);margin:0 0 6px 4px;display:block}
+</style>
+<header>
+  <div>
+    <h1 class="mark">BEATLINER<span>1000</span></h1>
+    <p class="sub">Generate dance-floor drum patterns by genre, shape the sound, then program the beat on your own drum machine.</p>
+  </div>
+  <div>
+    <span class="lab" id="devLab">Instructions and MIDI for</span>
+    <div class="seg inset" id="dev" role="group" aria-labelledby="devLab">
+      <button data-d="TR-1000" aria-pressed="true">TR-1000</button>
+      <button data-d="TR-8S" aria-pressed="false">TR-8S</button>
+      <button data-d="TR-6S" aria-pressed="false">TR-6S</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.strip{display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1fr);gap:18px;align-items:center;padding:18px 20px;margin-bottom:26px}
+.field select{width:100%;min-height:48px;padding:0 40px 0 16px;font-size:16px;font-weight:500;appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2362677a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);border-radius:12px;cursor:pointer}
+.gen{min-height:56px;padding:0 30px;border-radius:16px;background:var(--pur);color:#fff;font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:17px;box-shadow:6px 6px 14px var(--lo),-6px -6px 14px var(--hi)}
+.gen:hover{background:#6649e0}
+.play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
+.play svg{width:20px;height:20px;fill:var(--teal)}
+.play[aria-pressed=true]{box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi)}
+.knobs{display:flex;flex-wrap:wrap;gap:18px 22px;justify-content:flex-end}
+.kn{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);width:64px;text-align:center;line-height:1.2}
+.knob{width:54px;height:54px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:var(--bg);box-shadow:5px 5px 11px var(--lo),-5px -5px 11px var(--hi)}
+.knob::before{content:"";position:absolute;inset:9px;border-radius:50%;box-shadow:inset 2px 2px 4px var(--lo),inset -2px -2px 4px var(--hi)}
+.knob i{position:absolute;left:50%;top:5px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:var(--teal);transform-origin:50% 22px}
+.kv{font-family:Archivo,sans-serif;font-stretch:105%;font-weight:600;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:4px}
+@media (max-width:760px){.strip{grid-template-columns:auto minmax(0,1fr)}.strip .field{grid-column:1/-1}.knobs{justify-content:flex-end}.gen{grid-column:1/-1}}
+</style>
+<section class="strip raised" aria-label="Transport">
+  <div class="field">
+    <label class="lab" for="genre">Genre</label>
+    <select id="genre"></select>
+  </div>
+  <button class="gen" id="gen">Generate</button>
+  <button class="play raised" id="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 20 20" id="playIco"><path d="M5 3l12 7-12 7z"/></svg></button>
+  <div class="knobs" id="tKnobs"></div>
+</section>
+
+<style>
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin:0 4px 16px}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tbtn.pri{color:var(--pur)}
+.grid{overflow-x:auto;padding:6px 6px 12px;margin:0 -6px}
+.rows{min-width:780px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:118px repeat(16,minmax(0,1fr)) 138px;gap:6px;align-items:center}
+.nums{color:var(--mute);font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.nums.cur{color:var(--teal);font-weight:700}
+.tr{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border-radius:12px;background:transparent;text-align:left}
+.tr b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:15px;width:28px;flex:none}
+.tr small{font-size:12px;color:var(--mute);line-height:1.2}
+.tr[aria-pressed=true]{box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.tr[aria-pressed=true] b{color:var(--pur)}
+.lay{display:inline-block;font-size:10px;font-weight:600;color:var(--teal);border:1px solid var(--teal);border-radius:4px;padding:0 3px;margin-left:2px;vertical-align:1px}
+.st{height:44px;border-radius:9px;background:var(--bg);box-shadow:3px 3px 6px var(--lo),-3px -3px 6px var(--hi);position:relative;transition:box-shadow .12s,background .12s}
+.st.q{background:#dcdfe8}
+.st.on{background:var(--pur);box-shadow:inset 2px 2px 5px var(--pur2),inset -2px -2px 5px #7a62e6}
+.st.ac{background:var(--pur2);box-shadow:inset 2px 2px 5px #2a1a78,inset -2px -2px 5px #5539c4}
+.st.ac::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff}
+.st.cur{outline:2px solid var(--teal);outline-offset:1px}
+.rt{display:flex;gap:5px;justify-content:flex-end}
+.mini{width:40px;height:40px;border-radius:10px;font-size:12px;font-weight:700;display:grid;place-items:center;box-shadow:4px 4px 9px var(--lo),-4px -4px 9px var(--hi)}
+.mini svg{width:18px;height:18px}
+.mini[aria-pressed=true]{box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);color:var(--teal)}
+.row.muted .st.on,.row.muted .st.ac{opacity:.35}
+.row.locked .tr small::after{content:" · locked";color:var(--teal)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 4px 0;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:16px;height:16px;border-radius:5px;display:inline-block}
+</style>
+<section class="panel raised" aria-label="Sequencer">
+  <div class="phead">
+    <h2 id="patTitle">Pattern</h2>
+    <p class="hint">Tap a pad: off → on → accent → off. Space plays.</p>
+    <div class="tools">
+      <button class="tbtn raised pri" id="save">Save to style</button>
+      <button class="tbtn raised" id="clr">Clear</button>
+    </div>
+  </div>
+  <div class="grid"><div class="rows" id="rows"></div></div>
+  <div class="legend">
+    <span><i style="background:var(--pur)"></i>Hit</span>
+    <span><i style="background:var(--pur2)"></i>Accent</span>
+    <span><span class="lay">L</span>Layer track on the TR-1000</span>
+    <span>M mute · lock keeps a track when you generate · dice re-rolls one track</span>
+  </div>
+</section>
+
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;margin-top:26px}
+.duo .knobs{justify-content:flex-start;margin-top:18px}
+.ptitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ptitle span{color:var(--mute);font-size:14px}
+@media (max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="duo">
+  <section class="panel raised" aria-label="Instrument">
+    <div class="ptitle"><h2 id="instTitle">Bass drum</h2><span>Selected track · double-tap a knob to reset</span></div>
+    <div class="knobs" id="iKnobs"></div>
+  </section>
+  <section class="panel raised" aria-label="Master effects">
+    <div class="ptitle"><h2>Master</h2><span>Filter left = low-pass, right = high-pass</span></div>
+    <div class="knobs" id="mKnobs"></div>
+  </section>
+</div>
+
+<style>
+.scribe #scr{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.scribe #scr li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi)}
+.scribe #scr li b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:15px}
+.scribe #scr li small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:32px;height:32px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--bg);box-shadow:2px 2px 5px var(--lo),-2px -2px 5px var(--hi)}
+.chip.a{background:var(--pur2);color:#fff;box-shadow:none}
+.chip.m{border:1.5px dashed var(--teal)}
+.how{margin:14px 0 0;padding-left:20px;color:var(--ink);font-size:15px}
+.how li{margin:4px 0}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+.stylep .row2{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}
+.stylep select,.stylep input[type=text]{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);background:var(--bg)}
+.stylep select{flex:1 1 160px}
+.meter{height:12px;border-radius:7px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--pur));border-radius:7px;transition:width .3s}
+.learn{margin-top:18px;font-size:15px}
+.learn strong{font-family:Archivo,sans-serif;font-stretch:110%}
+.saves{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;max-height:320px;overflow-y:auto}
+.saves li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 6px 6px 12px;border-radius:12px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi);font-size:14px}
+.saves li span small{color:var(--mute);display:block;font-size:12px}
+.saves button{min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.empty{color:var(--mute);font-size:14px;margin:14px 0 0}
+#newName{flex:1 1 160px}
+</style>
+<div class="duo">
+  <section class="panel raised scribe" aria-label="Programming instructions">
+    <div class="phead" style="margin:0 0 4px">
+      <h2 id="scrTitle">Program it on the TR-1000</h2>
+      <div class="tools"><button class="tbtn raised" id="copy">Copy steps</button><button class="tbtn raised pri" id="midi">Export MIDI</button></div>
+    </div>
+    <ol class="how" id="how"></ol>
+    <ol id="scr"></ol>
+    <p class="note" id="scrNote"></p>
+  </section>
+  <section class="panel raised stylep" aria-label="Your style">
+    <div class="ptitle"><h2>Your style</h2><span>Learns from the patterns you save</span></div>
+    <div class="row2">
+      <div style="flex:1 1 180px"><label class="lab" for="styleSel">Active style</label><select id="styleSel" style="width:100%"></select></div>
+      <button class="tbtn raised" id="styleNew">New style</button>
+      <button class="tbtn raised" id="styleDel">Delete</button>
+    </div>
+    <div class="row2" id="nameRow" hidden>
+      <input type="text" id="newName" placeholder="Style name, e.g. Rollers" maxlength="40" aria-label="New style name">
+      <button class="tbtn raised pri" id="nameOk">Create</button>
+      <button class="tbtn raised" id="nameNo">Cancel</button>
+    </div>
+    <div class="learn" id="learn"></div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <ul class="saves" id="saves"></ul>
+    <div class="row2">
+      <button class="tbtn raised" id="exp">Export style</button>
+      <label class="tbtn raised" style="display:inline-grid;place-items:center;cursor:pointer">Import style<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    </div>
+  </section>
+</div>
+
+<style>
+.foot{margin:26px 4px 0;font-size:13px;color:var(--mute);max-width:75ch}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px);z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<p class="foot">Independent project, not affiliated with or endorsed by Roland. TR-1000, TR-8S and TR-6S are named only to say which machine the instructions and MIDI notes are written for. All sounds here are synthesized in your browser. Styles are kept in this browser only; use Export to move them.</p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</div>
+<script>
+{
+/* ---------- data ---------- */
+const TRACKS=[
+ {id:'BD',name:'Bass drum',layer:1,note:36},{id:'SD',name:'Snare',layer:1,note:38},
+ {id:'LT',name:'Low tom',layer:1,note:43},{id:'HT',name:'High tom',layer:1,note:50},
+ {id:'RS',name:'Rimshot',note:37},{id:'HC',name:'Hand clap',note:39},
+ {id:'CH',name:'Closed hat',note:42},{id:'OH',name:'Open hat',note:46},
+ {id:'CC',name:'Crash',note:49},{id:'RC',name:'Ride',note:51}
+];
+const IDX=Object.fromEntries(TRACKS.map((t,i)=>[t.id,i]));
+// Devices: which of our tracks exist; missing ones fold into a host track
+const DEV={
+ 'TR-1000':{tracks:TRACKS.map(t=>t.id),fold:{}},
+ 'TR-8S':{tracks:TRACKS.map(t=>t.id),fold:{}},
+ 'TR-6S':{tracks:['BD','SD','LT','HC','CH','OH'],fold:{HT:'LT',RS:'SD',CC:'OH',RC:'CH'}}
+};
+// Genre templates: per step, digit = chance of a hit (9 = always, . = never)
+const GEN={
+ 'Drum & bass':{bpm:[170,176],sw:[0,8],t:{BD:'9.....2...9...2.',SD:'....9..2.2..9..2',LT:'...........2..3.',HT:'..............2.',RS:'..3....2..3.....',HC:'............2...',CH:'7272727272727272',OH:'......3.......4.',CC:'4...............',RC:'3.2.3.2.3.2.3.2.'}},
+ 'Techno':{bpm:[128,136],sw:[0,6],t:{BD:'9...9...9...9...',SD:'........2......3',LT:'.......2......3.',HT:'..........2.....',RS:'...3..2....3..2.',HC:'....6.......6...',CH:'5353535353535353',OH:'..9...9...9...9.',CC:'2...............',RC:'..3...3...3...3.'}},
+ 'House':{bpm:[120,126],sw:[8,22],t:{BD:'9...9...9...9...',SD:'....3.......3...',LT:'..............2.',HT:'...........2....',RS:'..2..3....2..3..',HC:'....9.......9...',CH:'7.2.7.2.7.2.7.2.',OH:'..9...9...9...9.',CC:'3...............',RC:'..........2.....'}},
+ 'Tech house':{bpm:[124,128],sw:[8,18],t:{BD:'9...9...9...9..2',SD:'.......3.......3',LT:'...4......4.....',HT:'......4.....4...',RS:'...5..4...5..3..',HC:'....9.......9...',CH:'7373737373737373',OH:'..8...8...8...8.',CC:'2...............',RC:'2.......2.......'}},
+ 'Trance':{bpm:[136,140],sw:[0,3],t:{BD:'9...9...9...9...',SD:'....3.......3...',LT:'..............3.',HT:'...............3',RS:'.......2.......2',HC:'....9.......9...',CH:'5.5.5.5.5.5.5.5.',OH:'..9...9...9...9.',CC:'6...............',RC:'4.4.4.4.4.4.4.4.'}},
+ 'Breakbeat':{bpm:[128,138],sw:[6,20],t:{BD:'9......6..9..4..',SD:'..2.9..3...29..2',LT:'...........3....',HT:'..............3.',RS:'......3.......3.',HC:'....4.......4...',CH:'8.8.8.8.8.8.8.8.',OH:'......4.......5.',CC:'5...............',RC:'....2.......2...'}},
+ 'Electro':{bpm:[120,132],sw:[0,10],t:{BD:'9..7...5..9..6..',SD:'....9.......9...',LT:'..........3..4..',HT:'.........3...3..',RS:'.....4.....4....',HC:'....9.......9...',CH:'7575757575757575',OH:'.............4..',CC:'3...............',RC:'........2.......'}},
+ 'Hardgroove':{bpm:[132,140],sw:[6,16],t:{BD:'9...9...9...9.3.',SD:'.......3.......3',LT:'...4......4.....',HT:'......4.....4...',RS:'..6..5.6..5..6..',HC:'....7.......7...',CH:'5555555555555555',OH:'..8...8...8...8.',CC:'2...............',RC:'6.6.6.6.6.6.6.6.'}}
+};
+const TP_DEF={lvl:80,tune:0,dec:50,drv:0,snd:0};
+const FX_DEF={flt:0,dly:0,rev:15,cmp:30,vol:80};
+const KEY='beatliner1000.v1';
+
+const S={genre:'Drum & bass',pat:TRACKS.map(()=>Array(16).fill(0)),mute:TRACKS.map(()=>false),lock:TRACKS.map(()=>false),
+  tp:TRACKS.map(()=>({...TP_DEF})),fx:{...FX_DEF},sel:0,bpm:174,swing:0,dev:'TR-1000',playing:false};
+
+/* ---------- storage (one browser only) ---------- */
+let ST={active:'My style',profiles:{'My style':{saves:[]}}};
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.profiles&&o.profiles[o.active])ST=o;}}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){}};
+const prof=()=>ST.profiles[ST.active];
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ---------- style learning ---------- */
+function styleOf(genre){
+  const sv=prof().saves.filter(s=>s.genre===genre),n=sv.length;
+  if(!n)return{n:0,w:0};
+  const hit=TRACKS.map((_,r)=>Array.from({length:16},(_,c)=>sv.reduce((a,s)=>a+(s.pat[r][c]?1:0),0)/n));
+  const acc=TRACKS.map((_,r)=>Array.from({length:16},(_,c)=>{const h=sv.filter(s=>s.pat[r][c]);return h.length?h.filter(s=>s.pat[r][c]===2).length/h.length:0;}));
+  const avg=f=>sv.reduce((a,s)=>a+f(s),0)/n;
+  const tp=TRACKS.map((_,r)=>Object.fromEntries(Object.keys(TP_DEF).map(k=>[k,avg(s=>s.tp[r][k])])));
+  const fx=Object.fromEntries(Object.keys(FX_DEF).map(k=>[k,avg(s=>s.fx[k])]));
+  // Influence grows with every save: 1 save ≈ 17%, 5 ≈ 50%, 15 ≈ 75%, capped at 85%
+  return{n,w:Math.min(.85,n/(n+5)),hit,acc,tp,fx,bpm:avg(s=>s.bpm),sw:avg(s=>s.swing)};
+}
+function genTrack(r,sty){
+  const g=GEN[S.genre],tpl=g.t[TRACKS[r].id],row=[];
+  for(let c=0;c<16;c++){
+    const d=tpl[c]==='.'?0:+tpl[c]/9;
+    const p=sty.w?(1-sty.w)*d+sty.w*sty.hit[r][c]:d;
+    if(Math.random()<p){
+      const base=(c%4===0?.3:.08)*(['BD','SD','HC','CH','OH'].includes(TRACKS[r].id)?1:.4);
+      const pa=sty.w?(1-sty.w)*base+sty.w*sty.acc[r][c]:base;
+      row.push(Math.random()<pa?2:1);
+    }else row.push(0);
+  }
+  return row;
+}
+function choke(){for(let c=0;c<16;c++)if(S.pat[IDX.OH][c]&&S.pat[IDX.CH][c]&&!S.lock[IDX.CH])S.pat[IDX.CH][c]=0;}
+function generate(){
+  const g=GEN[S.genre],sty=styleOf(S.genre);
+  TRACKS.forEach((_,r)=>{if(!S.lock[r])S.pat[r]=genTrack(r,sty);});
+  choke();
+  const b=Math.round(rnd(g.bpm[0],g.bpm[1])),sw=Math.round(rnd(g.sw[0],g.sw[1]));
+  S.bpm=sty.w?Math.round((1-sty.w)*b+sty.w*sty.bpm):b;
+  S.swing=sty.w?Math.round((1-sty.w)*sw+sty.w*sty.sw):sw;
+  TRACKS.forEach((_,r)=>{if(S.lock[r])return;for(const k in TP_DEF)S.tp[r][k]=Math.round(sty.w?(1-sty.w)*TP_DEF[k]+sty.w*sty.tp[r][k]:TP_DEF[k]);});
+  for(const k in FX_DEF)S.fx[k]=Math.round(sty.w?(1-sty.w)*FX_DEF[k]+sty.w*sty.fx[k]:FX_DEF[k]);
+  if(S.genre==='Drum & bass'&&!sty.w){S.tp[IDX.SD].tune=8;S.fx.rev=12;}
+  applyFx();renderAll();
+}
+function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre));choke();renderGrid();renderScribe();}
+
+/* ---------- audio ---------- */
+let AC,bus,noise,trk=[],fxN={};
+function initAudio(){
+  if(AC)return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  const n=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=n;
+  bus=AC.createGain();
+  const lp=AC.createBiquadFilter();lp.type='lowpass';const hp=AC.createBiquadFilter();hp.type='highpass';
+  const cmp=AC.createDynamicsCompressor();const vol=AC.createGain();
+  bus.connect(lp);lp.connect(hp);hp.connect(cmp);cmp.connect(vol);vol.connect(AC.destination);
+  const send=AC.createGain();
+  const dl=AC.createDelay(2),fb=AC.createGain(),dret=AC.createGain();fb.gain.value=.38;
+  send.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dret);dret.connect(bus);
+  const cv=AC.createConvolver(),rret=AC.createGain();
+  const len=AC.sampleRate*2.2,ir=AC.createBuffer(2,len,AC.sampleRate);
+  for(let ch=0;ch<2;ch++){const x=ir.getChannelData(ch);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+  cv.buffer=ir;send.connect(cv);cv.connect(rret);rret.connect(bus);
+  fxN={lp,hp,cmp,vol,dl,dret,rret,send};
+  trk=TRACKS.map(()=>{const g=AC.createGain(),sh=AC.createWaveShaper(),sg=AC.createGain();g.connect(sh);sh.connect(bus);sh.connect(sg);sg.connect(send);return{g,sh,sg,last:[]};});
+  TRACKS.forEach((_,r)=>applyTrack(r));applyFx();
+}
+function curve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
+function applyTrack(r){if(!AC)return;const p=S.tp[r],t=trk[r];t.g.gain.value=(p.lvl/100)**1.6;t.sh.curve=curve(p.drv/6);t.sg.gain.value=p.snd/100;}
+function applyFx(){
+  if(!AC)return;const f=S.fx,n=fxN;
+  n.lp.frequency.value=f.flt<0?20000*Math.pow(.012,-f.flt/50):20000;
+  n.hp.frequency.value=f.flt>0?20*Math.pow(150,f.flt/50):10;
+  n.dl.delayTime.value=Math.min(1.9,60/S.bpm*.75);
+  n.dret.gain.value=f.dly/100*.8;n.rret.gain.value=f.rev/100*.9;
+  n.cmp.threshold.value=-f.cmp*.4;n.cmp.ratio.value=1+f.cmp/12;n.cmp.attack.value=.005;n.cmp.release.value=.12;
+  n.vol.gain.value=(f.vol/100)**1.5*1.2;
+}
+function env(g,t,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.002);g.gain.exponentialRampToValueAtTime(.0008,t+dec);}
+function src(r,node,t,dur){trk[r].last.push(node);node.start(t);node.stop(t+dur+.05);node.onended=()=>{const a=trk[r].last,i=a.indexOf(node);if(i>=0)a.splice(i,1);};}
+function osc(r,type,f,t,dur,out){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(out);src(r,o,t,dur);return o;}
+function nz(r,t,dur,out){const s=AC.createBufferSource();s.buffer=noise;s.connect(out);src(r,s,t,dur);return s;}
+function filt(type,f,q,out){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||.7;b.connect(out);return b;}
+function metal(r,base,t,dec,peak,out){
+  const g=AC.createGain();g.connect(out);env(g,t,peak,dec);
+  const bp=filt('bandpass',10000,.9,g),hp=filt('highpass',7000,.7,bp);
+  [2,3,4.16,5.43,6.79,8.21].forEach(m=>osc(r,'square',base*m,t,dec,hp));
+}
+function voice(r,t,v){
+  const id=TRACKS[r].id,p=S.tp[r],tf=Math.pow(2,p.tune/50),dm=.35+p.dec/100*2,o=trk[r].g;
+  if(id==='OH'||id==='CH'){const oh=trk[IDX.OH];oh.last.slice().forEach(n=>{try{n.stop(t);}catch(e){}});}
+  const g=AC.createGain();g.connect(o);
+  switch(id){
+    case'BD':{env(g,t,v,.5*dm);const s=osc(r,'sine',165*tf,t,.5*dm,g);s.frequency.exponentialRampToValueAtTime(46*tf,t+.07);
+      const c=AC.createGain();c.connect(o);env(c,t,v*.35,.012);nz(r,t,.02,filt('highpass',1800,.7,c));break;}
+    case'SD':{env(g,t,v*.55,.12*dm);osc(r,'triangle',190*tf,t,.12*dm,g);osc(r,'triangle',335*tf,t,.12*dm,g);
+      const n=AC.createGain();n.connect(o);env(n,t,v*.7,.2*dm);nz(r,t,.2*dm,filt('highpass',1400*tf,.7,n));break;}
+    case'LT':case'HT':{const f=(id==='LT'?118:172)*tf;env(g,t,v*.85,.32*dm);const s=osc(r,'sine',f*1.35,t,.32*dm,g);s.frequency.exponentialRampToValueAtTime(f,t+.06);break;}
+    case'RS':{env(g,t,v*.6,.035*dm);const b=filt('bandpass',1650*tf,4,g);osc(r,'square',480*tf,t,.06,b);osc(r,'triangle',1700*tf,t,.06,b);break;}
+    case'HC':{const b=filt('bandpass',1150*tf,1.6,g);g.gain.setValueAtTime(0,t);[0,.011,.022].forEach(d=>{g.gain.setValueAtTime(v*.9,t+d);g.gain.exponentialRampToValueAtTime(v*.15,t+d+.009);});
+      g.gain.setValueAtTime(v*.8,t+.031);g.gain.exponentialRampToValueAtTime(.0008,t+.031+.16*dm);nz(r,t,.25*dm,b);break;}
+    case'CH':metal(r,40*tf,t,.045*dm,v*.55,g);break;
+    case'OH':metal(r,40*tf,t,.32*dm,v*.5,g);break;
+    case'CC':{metal(r,47*tf,t,1.1*dm,v*.3,g);const n=AC.createGain();n.connect(o);env(n,t,v*.25,1.1*dm);nz(r,t,1.1*dm,filt('highpass',5200*tf,.7,n));break;}
+    case'RC':{const b=filt('bandpass',7400*tf,1.2,g);env(g,t,v*.45,.9*dm);[2.1,3.2,4.7,6.3].forEach(m=>osc(r,'square',62*tf*m,t,.9*dm,b));osc(r,'sine',3200*tf,t,.4,b);break;}
+  }
+}
+
+/* ---------- transport ---------- */
+let step=0,next=0,timer=null;const q=[];
+function stepDur(){return 60/S.bpm/4;}
+function schedule(){
+  while(next<AC.currentTime+.12){
+    const t=next+(step%2?S.swing/100*stepDur()*.66:0);
+    TRACKS.forEach((_,r)=>{const v=S.pat[r][step];if(v&&!S.mute[r])voice(r,t,v===2?1:.72);});
+    q.push({step,t});next+=stepDur();step=(step+1)%16;
+  }
+}
+function play(){
+  initAudio();AC.resume();applyFx();
+  S.playing=true;step=0;next=AC.currentTime+.06;timer=setInterval(schedule,25);schedule();requestAnimationFrame(draw);
+  $('play').setAttribute('aria-pressed','true');$('play').setAttribute('aria-label','Stop');$('playIco').innerHTML='<rect x="4" y="4" width="12" height="12" rx="2"/>';
+}
+function stop(){
+  S.playing=false;clearInterval(timer);q.length=0;setCur(-1);
+  $('play').setAttribute('aria-pressed','false');$('play').setAttribute('aria-label','Play');$('playIco').innerHTML='<path d="M5 3l12 7-12 7z"/>';
+}
+let cur=-1;
+function setCur(c){cur=c;document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));if(c<0)return;document.querySelectorAll(`[data-c="${c}"],[data-n="${c}"]`).forEach(e=>e.classList.add('cur'));}
+function draw(){if(!S.playing)return;let c=cur;while(q.length&&q[0].t<=AC.currentTime){c=q.shift().step;}if(c!==cur)setCur(c);requestAnimationFrame(draw);}
+
+/* ---------- rendering ---------- */
+const ICO={
+ dice:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="14" height="14" rx="3"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="13" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/></svg>',
+ lock:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 016 0V9"/></svg>'
+};
+const rows=$('rows');
+function renderGrid(){
+  let h='<div class="row" aria-hidden="true"><span></span>'+Array.from({length:16},(_,i)=>`<span class="nums" data-n="${i}">${i+1}</span>`).join('')+'<span></span></div>';
+  h+=TRACKS.map((t,r)=>`<div class="row${S.mute[r]?' muted':''}${S.lock[r]?' locked':''}">
+    <button class="tr" data-sel="${r}" aria-pressed="${S.sel===r}"><b>${t.id}</b><small>${t.name}${t.layer?' <span class="lay">L</span>':''}</small></button>
+    ${S.pat[r].map((v,c)=>`<button class="st${Math.floor(c/4)%2?' q':''}${v===1?' on':v===2?' ac':''}" data-r="${r}" data-c="${c}" aria-label="${t.id} step ${c+1}: ${['off','on','accent'][v]}"></button>`).join('')}
+    <div class="rt"><button class="mini" data-mute="${r}" aria-pressed="${S.mute[r]}" aria-label="Mute ${t.id}">M</button><button class="mini" data-lock="${r}" aria-pressed="${S.lock[r]}" aria-label="Lock ${t.id}">${ICO.lock}</button><button class="mini" data-dice="${r}" aria-label="Re-roll ${t.id}">${ICO.dice}</button></div>
+  </div>`).join('');
+  rows.innerHTML=h;
+  $('patTitle').textContent=`Pattern · ${S.genre}`;
+  if(cur>=0)setCur(cur);
+}
+rows.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.c!==undefined){const r=+d.r,c=+d.c;S.pat[r][c]=(S.pat[r][c]+1)%3;if(S.sel!==r){S.sel=r;renderInst();}if(S.pat[r][c]&&AC&&!S.playing)voice(r,AC.currentTime+.01,S.pat[r][c]===2?1:.72);}
+  else if(d.sel!==undefined){S.sel=+d.sel;renderInst();initAudio();AC.resume();voice(S.sel,AC.currentTime+.01,.85);}
+  else if(d.mute!==undefined)S.mute[+d.mute]=!S.mute[+d.mute];
+  else if(d.lock!==undefined)S.lock[+d.lock]=!S.lock[+d.lock];
+  else if(d.dice!==undefined){dice(+d.dice);return;}
+  renderGrid();renderScribe();
+});
+
+/* knobs */
+function knobs(box,defs){
+  box.innerHTML=defs.map((d,i)=>`<div class="kn"><div class="knob" tabindex="0" role="slider" aria-label="${d.l}" aria-valuemin="${d.min}" aria-valuemax="${d.max}" data-k="${i}"><i></i></div><span class="kv"></span>${d.l}</div>`).join('');
+  box.querySelectorAll('.knob').forEach(el=>{
+    const d=defs[+el.dataset.k],out=el.nextElementSibling;
+    const drawK=()=>{const v=d.get();el.firstElementChild.style.transform=`rotate(${-135+270*(v-d.min)/(d.max-d.min)}deg)`;out.textContent=d.f?d.f(v):v;el.setAttribute('aria-valuenow',v);};
+    const setV=v=>{d.set(clamp(Math.round(v),d.min,d.max));drawK();d.on&&d.on();};
+    let y0=0,v0=0,lastTap=0;
+    el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;v0=d.get();const now=Date.now();if(now-lastTap<300)setV(d.def);lastTap=now;});
+    el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))setV(v0+(y0-e.clientY)*(d.max-d.min)/160);});
+    el.addEventListener('keydown',e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();setV(d.get()+s*(e.shiftKey?10:1));}});
+    drawK();
+  });
+}
+const pct=v=>v+'%';
+function renderTransport(){
+  knobs($('tKnobs'),[
+    {l:'Tempo',min:60,max:200,def:GEN[S.genre].bpm[0],get:()=>S.bpm,set:v=>S.bpm=v,f:v=>v+' BPM',on:()=>{applyFx();scribeHead();}},
+    {l:'Swing',min:0,max:75,def:0,get:()=>S.swing,set:v=>S.swing=v,f:pct,on:scribeHead}
+  ]);
+}
+function renderInst(){
+  const r=S.sel,p=S.tp[r],t=TRACKS[r];
+  $('instTitle').textContent=`${t.id} · ${t.name}`;
+  const on=()=>applyTrack(r);
+  knobs($('iKnobs'),[
+    {l:'Level',min:0,max:100,def:80,get:()=>p.lvl,set:v=>p.lvl=v,on},
+    {l:'Tune',min:-50,max:50,def:0,get:()=>p.tune,set:v=>p.tune=v,f:v=>(v>0?'+':'')+v},
+    {l:'Decay',min:0,max:100,def:50,get:()=>p.dec,set:v=>p.dec=v},
+    {l:'Drive',min:0,max:100,def:0,get:()=>p.drv,set:v=>p.drv=v,on},
+    {l:'FX send',min:0,max:100,def:0,get:()=>p.snd,set:v=>p.snd=v,on}
+  ]);
+  document.querySelectorAll('.tr').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sel===r));
+}
+function renderMaster(){
+  const f=S.fx;
+  knobs($('mKnobs'),[
+    {l:'Filter',min:-50,max:50,def:0,get:()=>f.flt,set:v=>f.flt=v,f:v=>v<0?'LP '+(-v):v>0?'HP '+v:'Off',on:applyFx},
+    {l:'Delay',min:0,max:100,def:0,get:()=>f.dly,set:v=>f.dly=v,on:applyFx},
+    {l:'Reverb',min:0,max:100,def:15,get:()=>f.rev,set:v=>f.rev=v,on:applyFx},
+    {l:'Comp',min:0,max:100,def:30,get:()=>f.cmp,set:v=>f.cmp=v,on:applyFx},
+    {l:'Volume',min:0,max:100,def:80,get:()=>f.vol,set:v=>f.vol=v,on:applyFx}
+  ]);
+}
+
+/* ---------- scribe ---------- */
+function devPattern(){
+  const d=DEV[S.dev],out={};d.tracks.forEach(id=>out[id]={hits:Array(16).fill(0),from:[]});
+  TRACKS.forEach((t,r)=>{const host=d.tracks.includes(t.id)?t.id:d.fold[t.id];if(!S.pat[r].some(Boolean))return;
+    if(host!==t.id)out[host].from.push(t.id);
+    S.pat[r].forEach((v,c)=>{if(v)out[host].hits[c]=Math.max(out[host].hits[c],v);});});
+  return out;
+}
+function scribeHead(){
+  $('how').innerHTML=[
+    `Set the tempo to <strong>${S.bpm} BPM</strong>${S.swing?` and add shuffle to taste (this beat uses ${S.swing}% swing)`:', no shuffle'}.`,
+    'Clear a pattern, enter step recording (TR-REC) and keep the length at 16 steps.',
+    'For each track below: select the instrument, then press the numbered step buttons.',
+    'Accents (dark chips): add them with the accent track, or raise those steps’ velocity.'
+  ].map(x=>`<li>${x}</li>`).join('');
+}
+function renderScribe(){
+  $('scrTitle').textContent=`Program it on the ${S.dev}`;
+  scribeHead();
+  const dp=devPattern(),used=Object.entries(dp).filter(([,v])=>v.hits.some(Boolean));
+  $('scr').innerHTML=used.length?used.map(([id,v])=>{
+    const t=TRACKS[IDX[id]],orig=S.pat[IDX[id]];
+    return `<li><div><b>${id}</b><small>${t.name}${v.from.length?' + '+v.from.join(', '):''}</small></div><div class="chips">${v.hits.map((h,c)=>h?`<span class="chip${h===2?' a':''}${v.from.length&&!orig[c]?' m':''}">${c+1}</span>`:'').join('')}</div></li>`;}).join('')
+    :'<li><div><b>Empty</b></div><div class="note" style="margin:0">Generate a beat or tap some pads.</div></li>';
+  const folds=Object.entries(DEV[S.dev].fold).filter(([k])=>S.pat[IDX[k]].some(Boolean));
+  $('scrNote').textContent=folds.length?`The ${S.dev} has 6 tracks, so ${folds.map(([a,b])=>a+' is merged into '+b).join(', ')}. Dashed chips are steps that came from a merged track. The MIDI export uses the same mapping.`:`MIDI notes follow the ${S.dev} defaults on channel 10.`;
+}
+function scribeText(){
+  const dp=devPattern();
+  return `BEATLINER1000 · ${S.genre} · ${S.dev}\nTempo ${S.bpm} BPM, swing ${S.swing}%\n`+
+    Object.entries(dp).filter(([,v])=>v.hits.some(Boolean)).map(([id,v])=>`${id}: ${v.hits.map((h,c)=>h?(c+1)+(h===2?'*':''):'').filter(Boolean).join(' ')}`).join('\n')+'\n* = accent';
+}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(scribeText());toast('Steps copied');}catch(e){toast('Copy was blocked by the browser');}});
+
+/* ---------- MIDI export ---------- */
+function vlq(n){const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b;}
+function buildMidi(){
+  const PPQ=96,six=PPQ/4,bars=4,dp=devPattern(),ev=[];
+  Object.entries(dp).forEach(([id,v])=>{const note=TRACKS[IDX[id]].note;
+    for(let b=0;b<bars;b++)v.hits.forEach((h,c)=>{if(!h)return;const t=(b*16+c)*six+(c%2?Math.round(S.swing/100*six*.66):0);ev.push([t,0x99,note,h===2?127:96],[t+six/2,0x89,note,0]);});});
+  ev.sort((a,b)=>a[0]-b[0]||(a[1]===0x89?-1:1));
+  const tempo=Math.round(6e7/S.bpm),name=[...`BEATLINER1000 ${S.genre}`].map(c=>c.charCodeAt(0)&127);
+  let data=[0,0xFF,0x03,name.length,...name,0,0xFF,0x51,3,tempo>>16&255,tempo>>8&255,tempo&255,0,0xFF,0x58,4,4,2,24,8],last=0;
+  ev.forEach(e=>{data.push(...vlq(e[0]-last),e[1],e[2],e[3]);last=e[0];});
+  data.push(...vlq(bars*16*six-last),0xFF,0x2F,0);
+  const L=data.length;
+  return new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0,PPQ,0x4D,0x54,0x72,0x6B,L>>>24&255,L>>16&255,L>>8&255,L&255,...data]);
+}
+async function saveFile(name,bytes,type){
+  try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:new Blob([bytes],{type})});return true;}}}catch(e){if(e&&e.name==='AbortError')return false;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);return true;}catch(e){return false;}
+}
+$('midi').addEventListener('click',async()=>{
+  const slug=S.genre.toLowerCase().replace(/[^a-z]+/g,'-');
+  const ok=await saveFile(`beatliner1000-${slug}-${S.bpm}bpm-${S.dev}.mid`,buildMidi(),'audio/midi');
+  toast(ok?'MIDI file: 4 bars, channel 10':'The download was blocked');
+});
+
+/* ---------- style UI ---------- */
+function renderStyle(){
+  $('styleSel').innerHTML=Object.keys(ST.profiles).map(n=>`<option${n===ST.active?' selected':''}>${esc(n)}</option>`).join('');
+  $('styleDel').disabled=Object.keys(ST.profiles).length<2;
+  const sty=styleOf(S.genre),total=prof().saves.length;
+  $('learn').innerHTML=sty.n?`<strong>${Math.round(sty.w*100)}%</strong> of each new ${esc(S.genre)} beat now comes from your ${sty.n} saved ${sty.n>1?'patterns':'pattern'}: rhythm, accents, tempo, swing and sound.`
+    :`No ${esc(S.genre)} saves in this style yet. Save beats you like and Generate starts leaning toward them.`;
+  $('meter').style.width=Math.round(sty.w/.85*100)+'%';
+  const sv=prof().saves.map((s,i)=>({s,i})).reverse();
+  $('saves').innerHTML=total?sv.map(({s,i})=>`<li><span>${esc(s.genre)} · ${s.bpm} BPM<small>${esc(new Date(s.ts).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</small></span><button data-load="${i}">Load</button><button data-del="${i}" aria-label="Delete save">✕</button></li>`).join('')
+    :'';
+}
+$('save').addEventListener('click',()=>{
+  if(!S.pat.some(r=>r.some(Boolean))){toast('Nothing to save yet');return;}
+  prof().saves.push({genre:S.genre,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing,ts:Date.now()});
+  persist();renderStyle();const n=styleOf(S.genre).n;toast(`Saved to “${ST.active}” · ${n} ${S.genre} ${n>1?'saves':'save'}`);
+});
+$('saves').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.load){const s=prof().saves[+b.dataset.load];S.genre=s.genre;$('genre').value=s.genre;S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();toast('Loaded');}
+  if(b.dataset.del){prof().saves.splice(+b.dataset.del,1);persist();renderStyle();}
+});
+$('styleSel').addEventListener('change',e=>{ST.active=e.target.value;persist();renderStyle();});
+$('styleNew').addEventListener('click',()=>{$('nameRow').hidden=false;$('newName').value='';$('newName').focus();});
+$('nameNo').addEventListener('click',()=>{$('nameRow').hidden=true;});
+function createStyle(){const n=$('newName').value.trim();if(!n)return;if(ST.profiles[n]){toast('That name is taken');return;}ST.profiles[n]={saves:[]};ST.active=n;persist();$('nameRow').hidden=true;renderStyle();toast(`New style “${n}”`);}
+$('nameOk').addEventListener('click',createStyle);
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')createStyle();});
+let delArm=0;
+$('styleDel').addEventListener('click',e=>{
+  if(Date.now()-delArm>3000){delArm=Date.now();e.target.textContent='Tap again';setTimeout(()=>e.target.textContent='Delete',3000);return;}
+  delete ST.profiles[ST.active];ST.active=Object.keys(ST.profiles)[0];persist();e.target.textContent='Delete';renderStyle();toast('Style deleted');
+});
+$('exp').addEventListener('click',async()=>{
+  const json=JSON.stringify({app:'BEATLINER1000',v:1,name:ST.active,saves:prof().saves});
+  const ok=await saveFile(`beatliner1000-style-${ST.active.replace(/[^\w-]+/g,'-')}.json`,new TextEncoder().encode(json),'application/json');
+  toast(ok?'Style exported':'The download was blocked');
+});
+$('imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=='BEATLINER1000'||!Array.isArray(o.saves))throw 0;
+    const ok=o.saves.filter(s=>GEN[s.genre]&&Array.isArray(s.pat)&&s.pat.length===10&&s.pat.every(r=>Array.isArray(r)&&r.length===16)&&Array.isArray(s.tp)&&s.tp.length===10&&s.fx);
+    let n=String(o.name||'Imported').slice(0,40),k=n,i=2;while(ST.profiles[k])k=`${n} ${i++}`;
+    ST.profiles[k]={saves:ok.map(s=>({genre:s.genre,pat:s.pat.map(r=>r.map(v=>clamp(+v|0,0,2))),tp:s.tp.map(p=>Object.fromEntries(Object.keys(TP_DEF).map(x=>[x,+p[x]||TP_DEF[x]]))),fx:Object.fromEntries(Object.keys(FX_DEF).map(x=>[x,+s.fx[x]||FX_DEF[x]])),bpm:clamp(+s.bpm|0,60,200),swing:clamp(+s.swing|0,0,75),ts:+s.ts||Date.now()}))};
+    ST.active=k;persist();renderStyle();toast(`Imported “${k}” · ${ok.length} saves`);
+  }catch(err){toast('That file is not a BEATLINER1000 style');}
+  e.target.value='';
+});
+
+/* ---------- wiring ---------- */
+function renderAll(){renderGrid();renderTransport();renderInst();renderMaster();renderScribe();renderStyle();}
+$('genre').innerHTML=Object.keys(GEN).map(g=>`<option${g===S.genre?' selected':''}>${esc(g)}</option>`).join('');
+$('genre').addEventListener('change',e=>{S.genre=e.target.value;generate();});
+$('gen').addEventListener('click',generate);
+$('play').addEventListener('click',()=>S.playing?stop():play());
+$('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();});
+$('dev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dev=b.dataset.d;
+  document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderScribe();});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.closest('button')){e.preventDefault();S.playing?stop():play();}});
+generate();
+}
+</script>
+</body>
+</html>
