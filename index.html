@@ -960,7 +960,7 @@ let bassReady=false,alignT=null,dTall=false;
 function bassWin(){const f=$('bassFrame');return f&&f.contentWindow;}
 function bassApi(){try{const w=bassWin();return w&&w.B303_API;}catch(e){return null;}}
 function bass(cmd,o={}){
-  if(!bassReady)return;
+  if(!bassReady||(dState==='closed'&&cmd!=='stop'))return;   // closed or switched off: the bassline stays silent
   const api=bassApi();
   try{if(api){cmd==='sync'?(api.sync&&api.sync(o.at)):cmd==='play'?api.play(o.at,o.bpm):cmd==='tempo'?api.tempo(o.bpm):api[cmd]();return;}}catch(e){}
   try{bassWin().postMessage({src:'beatliner',cmd,...o},'*');}catch(e){}
@@ -1001,7 +1001,7 @@ sm.addEventListener('click',()=>{if(longP){longP=false;return;}
 $('dclose').addEventListener('click',()=>setBass('closed'));
 $('dmin').addEventListener('click',()=>setBass('min'));
 // header switch: show or hide the smiley (hiding it also closes and stops the bassline)
-function smOn(on,save){$('smOn').checked=on;document.documentElement.classList.toggle('nosm',!on);if(!on&&dState!=='closed')setBass('closed');if(save)try{localStorage.setItem('beatliner1000.smiley',on?'1':'0');}catch(e){}}
+function smOn(on,save){$('smOn').checked=on;document.documentElement.classList.toggle('nosm',!on);if(!on){if(dState!=='closed')setBass('closed');bass('stop');bassReady=false;$('dbody').innerHTML='';$('dstat').textContent='Tempo, play, stop and Generate follow the drums';}if(save)try{localStorage.setItem('beatliner1000.smiley',on?'1':'0');}catch(e){}}
 try{smOn(localStorage.getItem('beatliner1000.smiley')==='1');}catch(e){smOn(false);}
 $('smOn').addEventListener('change',e=>smOn(e.target.checked,true));
 $('dsm').innerHTML=$('smiley').querySelector('svg').outerHTML;$('dsm').addEventListener('click',()=>setBass('min'));
