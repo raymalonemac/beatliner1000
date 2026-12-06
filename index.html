@@ -334,6 +334,7 @@ body{max-width:100vw}
 </div>
 <style>
 .smiley{position:fixed;right:calc(24px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));z-index:7;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transition:bottom .3s}
+.smiley{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .smiley svg{width:42px;height:42px;transition:transform .3s}
 .smiley[aria-expanded=true]{display:none}
 .dsm{width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
@@ -971,13 +972,13 @@ let dState='closed';
 function setDH(){const ph=document.documentElement.classList.contains('phone');const h=dState==='open'?Math.round(innerHeight*(dTall?.8:(ph?.62:.5))):0;document.documentElement.style.setProperty('--dh',h+'px');}
 // closed: bassline stopped · open: drawer shown · min: drawer folded away, bassline keeps playing
 function setBass(st){
-  const d=$('drawer'),was=dState;dState=st;
+  const d=$('drawer'),was=dState;dState=st;if(st!=='min')podOpen=false;
   if(st==='closed')bass('stop');else if(was==='closed'&&bassReady)realign();
   d.hidden=st==='closed';d.classList.toggle('min',st==='min');d.setAttribute('aria-hidden',st==='min');
   document.body.classList.toggle('bassopen',st==='open');
   podUI();
   const sm=$('smiley');sm.setAttribute('aria-expanded',st==='open');sm.classList.toggle('live',st==='min'&&bassReady);
-  sm.setAttribute('aria-label',st==='open'?'Minimize BASSLINER303 (keeps playing)':st==='min'?'Show BASSLINER303':'Open BASSLINER303 bassline, in sync');
+  sm.setAttribute('aria-label',st==='open'?'Minimize BASSLINER303 (keeps playing)':st==='min'?'BASSLINER303: tap for faders, long press to open':'Open BASSLINER303 bassline, in sync');
   setDH();
   if(st!=='closed'&&!$('dbody').firstChild){
     if(location.hostname==='raymalonemac.github.io'){
@@ -989,7 +990,14 @@ function setBass(st){
 }
 addEventListener('message',e=>{const m=e.data||{};if(m.src!=='bassliner'||m.cmd!=='ready'||e.source!==bassWin())return;
   bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('smiley').classList.toggle('live',dState==='min');podUI();$('dstat').innerHTML='<span class="sync">● In sync</span> · tempo, play, stop and Generate follow the drums';});
-$('smiley').addEventListener('click',()=>setBass(dState==='open'?'min':'open'));
+// smiley: closed -> tap opens · minimized -> tap shows the faders, long press opens the drawer
+let lpT=null,longP=false;
+const sm=$('smiley');
+sm.addEventListener('pointerdown',()=>{longP=false;clearTimeout(lpT);if(dState==='min')lpT=setTimeout(()=>{longP=true;podOpen=false;setBass('open');},500);});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>sm.addEventListener(ev,()=>clearTimeout(lpT)));
+sm.addEventListener('contextmenu',e=>e.preventDefault());
+sm.addEventListener('click',()=>{if(longP){longP=false;return;}
+  if(dState==='min'){podOpen=!podOpen;podUI();podTouch();}else setBass(dState==='open'?'min':'open');});
 $('dclose').addEventListener('click',()=>setBass('closed'));
 $('dmin').addEventListener('click',()=>setBass('min'));
 // header switch: show or hide the smiley (hiding it also closes and stops the bassline)
@@ -1004,7 +1012,10 @@ const PW=()=>$('bpod').querySelector('.vfad').clientWidth-20;
 function drawFad(el){const a=bassApi(),id=el.dataset.id;if(!a)return;const n=Math.max(0,Math.min(1,a.get(id)));
   el.querySelector('b').style.left=(10+n*PW())+'px';el.querySelector('i').style.width=(n*PW())+'px';
   el.setAttribute('aria-valuenow',Math.round(n*100));el.setAttribute('aria-valuetext',a.fmt(id));$('bv'+el.dataset.i).textContent=a.fmt(id).replace(' Hz','');}
-function podUI(){const show=dState==='min'&&bassReady&&!!bassApi();$('bpod').hidden=!show;if(show)document.querySelectorAll('.vfad').forEach(drawFad);}
+let podOpen=false,podT=null;
+function podTouch(){clearTimeout(podT);if(podOpen)podT=setTimeout(()=>{podOpen=false;podUI();},3000);}   // hide after 3 s without use
+['pointerdown','pointermove','keydown'].forEach(ev=>$('bpod').addEventListener(ev,podTouch));
+function podUI(){const show=podOpen&&dState==='min'&&bassReady&&!!bassApi();$('bpod').hidden=!show;if(show)document.querySelectorAll('.vfad').forEach(drawFad);}
 document.querySelectorAll('.vfad').forEach(el=>{
   const set=n=>{const a=bassApi();if(!a)return;a.set(el.dataset.id,Math.max(0,Math.min(1,n)));drawFad(el);};
   const fromX=x=>{const r=el.getBoundingClientRect();return (x-r.left-10)/(r.width-20);};
