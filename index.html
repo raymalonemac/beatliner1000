@@ -28,6 +28,45 @@ button:active{transform:translateY(1px)}
 h2{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:20px;line-height:1.1;margin:0}
 .panel{padding:clamp(14px,2.4vw,26px)}
 .tbtn{min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600}
+/* PHONE: a TR-style layout, one instrument at a time, transport in a thumb bar at the bottom */
+.pseq{display:none}
+html.phone .grid{display:none}
+html.phone .pseq{display:block}
+html.phone .sub,html.phone .hint,html.phone .legend .keys,html.phone #fs,html.phone #devLab{display:none}
+html.phone header{margin-bottom:16px;align-items:center}
+html.phone .hright{margin-left:0}
+html.phone .strip{padding:14px;gap:12px}
+html.phone .gg{position:fixed;left:0;right:0;bottom:0;z-index:8;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -6px 18px rgba(34,35,46,.14);flex-wrap:nowrap;gap:8px}
+html.phone .gg .gen{order:0;flex:1 1 auto;min-width:0}
+html.phone .gg .sep{display:none}
+html.phone .hpos{display:none}
+html.phone .nav,html.phone .play{width:52px;height:52px}
+html.phone body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html.phone .smiley{bottom:calc(88px + env(safe-area-inset-bottom));right:14px;width:56px;height:56px}
+html.phone .bpod{bottom:calc(154px + env(safe-area-inset-bottom));right:10px}
+html.phone .drawer{bottom:calc(72px + env(safe-area-inset-bottom))}
+html.phone .scribe #scr li,html.phone .scribe #twk li{grid-template-columns:minmax(0,1fr)}
+html.phone .phead{margin-bottom:12px}
+.tchips{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 12px;margin:0 -4px;scroll-snap-type:x proximity}
+.tchip{flex:none;min-width:56px;height:48px;border-radius:12px;font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:15px;position:relative;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi);scroll-snap-align:start}
+.tchip[aria-pressed=true]{color:var(--pur);box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.tchip i{position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.tchip.muted{opacity:.45}
+.pinfo{display:flex;align-items:center;gap:8px;margin:4px 2px 12px}
+.pinfo b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:17px;flex:1}
+.pinfo .mini{width:44px;height:44px}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pads .st{height:auto;aspect-ratio:1.25;border-radius:14px}
+.pads .st span{position:absolute;left:8px;top:6px;font-size:12px;color:var(--mute);font-weight:600}
+.pads .st.on span,.pads .st.ac span{color:rgba(255,255,255,.75)}
+@media (orientation:landscape){html.phone .pads{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}html.phone .pads .st{aspect-ratio:1.5}}
+.ovw{margin-top:16px;display:grid;gap:3px;padding:10px;border-radius:12px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi)}
+.ovr{display:grid;grid-template-columns:26px repeat(16,minmax(0,1fr));gap:2px;align-items:center;background:none;padding:0;border-radius:4px;min-height:14px}
+.ovr small{font-size:10px;font-weight:700;color:var(--mute);text-align:left}
+.ovr.sel small{color:var(--pur)}
+.ovr i{height:10px;border-radius:2px;background:#d7dae3}
+.ovr i.on{background:var(--pur)}.ovr i.ac{background:var(--pur2)}
+.ovr i.cur{outline:1.5px solid var(--teal)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -155,12 +194,13 @@ body{max-width:100vw}
     </div>
   </div>
   <div class="grid"><div class="rows" id="rows"></div></div>
+  <div class="pseq" id="pseq"></div>
   <div class="legend">
     <span><i style="background:var(--pur)"></i>Hit</span>
     <span><i style="background:var(--pur2)"></i>Accent</span>
     <span><span class="lay">L</span>Layer track on the TR-1000</span>
     <span>M mute · lock keeps a track when you generate · dice re-rolls one track</span>
-    <span>Keys: Enter generate · Space play/stop · ← → previous/next · S save · L load MIDI</span>
+    <span class="keys">Keys: Enter generate · Space play/stop · ← → previous/next · S save · L load MIDI</span>
   </div>
 </section>
 
@@ -624,10 +664,34 @@ function renderGrid(){
     ${S.pat[r].map((v,c)=>`<button class="st${Math.floor(c/4)%2?' q':''}${v===1?' on':v===2?' ac':''}" data-r="${r}" data-c="${c}" aria-label="${t.id} step ${c+1}: ${['off','on','accent'][v]}"></button>`).join('')}
     <div class="rt"><button class="mini" data-mute="${r}" aria-pressed="${S.mute[r]}" aria-label="Mute ${t.id}">M</button><button class="mini" data-lock="${r}" aria-pressed="${S.lock[r]}" aria-label="Lock ${t.id}">${ICO.lock}</button><button class="mini" data-dice="${r}" aria-label="Re-roll ${t.id}">${ICO.dice}</button></div>
   </div>`).join('');
-  rows.innerHTML=h;
+  rows.innerHTML=h;renderPhone();
   $('patTitle').textContent=`${S.genre} · ${S.variant||'Pattern'}`;
   if(cur>=0)setCur(cur);
 }
+function renderPhone(){
+  const r=S.sel,t=TRACKS[r];
+  $('pseq').innerHTML=`<div class="tchips" role="group" aria-label="Instrument">${TRACKS.map((x,i)=>`<button class="tchip${S.mute[i]?' muted':''}" data-sel="${i}" aria-pressed="${i===r}" aria-label="${x.name}">${x.id}${S.pat[i].some(Boolean)?'<i></i>':''}</button>`).join('')}</div>
+  <div class="pinfo"><b>${t.id} · ${t.name}${S.lock[r]?' · locked':''}</b><button class="mini" data-mute="${r}" aria-pressed="${S.mute[r]}" aria-label="Mute ${t.id}">M</button><button class="mini" data-lock="${r}" aria-pressed="${S.lock[r]}" aria-label="Lock ${t.id}">${ICO.lock}</button><button class="mini" data-dice="${r}" aria-label="Re-roll ${t.id}">${ICO.dice}</button></div>
+  <div class="pads">${S.pat[r].map((v,c)=>`<button class="st${v===1?' on':v===2?' ac':''}" data-r="${r}" data-c="${c}" aria-label="${t.id} step ${c+1}: ${['off','on','accent'][v]}"><span>${c+1}</span></button>`).join('')}</div>
+  <div class="ovw" aria-label="All tracks">${TRACKS.map((x,i)=>`<button class="ovr${i===r?' sel':''}" data-sel="${i}" aria-label="Show ${x.name}"><small>${x.id}</small>${S.pat[i].map((v,c)=>`<i data-n="${c}" class="${v===1?'on':v===2?'ac':''}"></i>`).join('')}</button>`).join('')}</div>`;
+  if(cur>=0)document.querySelectorAll(`#pseq [data-c="${cur}"],#pseq [data-n="${cur}"]`).forEach(e=>e.classList.add('cur'));
+}
+$('pseq').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.c!==undefined){const r=+d.r,c=+d.c;S.pat[r][c]=(S.pat[r][c]+1)%3;if(S.pat[r][c]){initAudio();if(!S.playing){AC.resume();voice(r,AC.currentTime+.01,S.pat[r][c]===2?1:.72);}}}
+  else if(d.sel!==undefined){S.sel=+d.sel;renderInst();initAudio();AC.resume();if(!S.playing)voice(S.sel,AC.currentTime+.01,.85);}
+  else if(d.mute!==undefined)S.mute[+d.mute]=!S.mute[+d.mute];
+  else if(d.lock!==undefined)S.lock[+d.lock]=!S.lock[+d.lock];
+  else if(d.dice!==undefined){dice(+d.dice);return;}
+  renderGrid();renderScribe();
+});
+// phone = small touch screen (either orientation) or a very narrow window
+function detectPhone(){
+  const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(screen.width,screen.height)<600;
+  const on=(coarse&&small)||innerWidth<600;
+  document.documentElement.classList.toggle('phone',on);
+}
+detectPhone();addEventListener('resize',detectPhone);
 rows.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.c!==undefined){const r=+d.r,c=+d.c;S.pat[r][c]=(S.pat[r][c]+1)%3;if(S.sel!==r){S.sel=r;renderInst();}if(S.pat[r][c]&&AC&&!S.playing)voice(r,AC.currentTime+.01,S.pat[r][c]===2?1:.72);}
@@ -888,7 +952,7 @@ function nextBar(){const bar=16*stepDur();let t=barT;while(t<AC.currentTime+.05)
 function realign(){if(S.playing&&AC)bass('play',{at:toEpoch(nextBar()),bpm:S.bpm});}
 function realignSoon(){clearTimeout(alignT);alignT=setTimeout(realign,350);}
 let dState='closed';
-function setDH(){const h=dState==='open'?Math.round(innerHeight*(dTall?.72:.5)):0;document.documentElement.style.setProperty('--dh',h+'px');}
+function setDH(){const ph=document.documentElement.classList.contains('phone');const h=dState==='open'?Math.round(innerHeight*(dTall?.8:(ph?.62:.5))):0;document.documentElement.style.setProperty('--dh',h+'px');}
 // closed: bassline stopped · open: drawer shown · min: drawer folded away, bassline keeps playing
 function setBass(st){
   const d=$('drawer'),was=dState;dState=st;
