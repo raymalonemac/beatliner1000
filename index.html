@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <meta name="description" content="BEATLINER1000: generate electronic dance music drum patterns by genre, hear them, tweak them, export MIDI and get step-by-step instructions for your drum machine.">
 <title>BEATLINER1000</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,7 +84,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 .play[aria-pressed=true]{box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi)}
 .knobs{display:flex;flex-wrap:wrap;gap:18px 22px;justify-content:flex-end}
 .strip .knobs{flex-wrap:nowrap}
-html{background:var(--bg)}
+html{background:var(--bg);overflow-x:hidden}
+body{max-width:100vw}
 :fullscreen{overflow-y:auto;background:var(--bg)}
 .kn{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);width:64px;text-align:center;line-height:1.2}
 .knob{width:54px;height:54px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:var(--bg);box-shadow:5px 5px 11px var(--lo),-5px -5px 11px var(--hi)}
@@ -302,7 +303,9 @@ html{background:var(--bg)}
 .smiley .dot{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--teal);border:2px solid var(--bg);display:none}
 .smiley.live .dot{display:block}
 @keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
-.drawer iframe{flex:1;border:0;width:100%;background:#000}
+/* iPad/iPhone Safari stretches an iframe to its page's width unless it is pinned like this */
+#dbody{position:relative;overflow:hidden}
+.drawer iframe{position:absolute;top:0;left:0;bottom:0;border:0;width:1px;min-width:100%;max-width:100%;height:100%;background:#000}
 .dfall{flex:1;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute)}
 .dfall a{color:var(--pur);font-weight:600}
 body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
@@ -317,7 +320,7 @@ body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
 </div>
 <section class="drawer" id="drawer" aria-label="BASSLINER303" hidden>
   <div class="dbar"><b>BASSLINER<span style="color:#b9532c;flex:none;font-size:inherit">303</span></b><span id="dstat">Tempo, play, stop and Generate follow the drums</span><button id="dmin" aria-label="Minimize: keep the bassline playing in the background" title="Minimize (keeps playing)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 14h10"/></svg></button><button id="dbig" aria-label="Taller">↕</button><button id="dclose" aria-label="Close bassline">✕</button></div>
-  <div id="dbody" style="flex:1;display:flex;min-height:0"></div>
+  <div id="dbody" style="flex:1;min-height:0"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
