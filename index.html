@@ -273,6 +273,29 @@ html{background:var(--bg)}
     <div class="dact"><button class="tbtn raised" id="dlgNo">Cancel</button><button class="tbtn raised pri" id="dlgOk">Save MIDI</button></div>
   </div>
 </div>
+<style>
+.smiley{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + var(--dh,0px));z-index:7;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transition:bottom .3s}
+.smiley svg{width:42px;height:42px;transition:transform .3s}
+.smiley[aria-expanded=true]{box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi)}
+.smiley[aria-expanded=true] svg{transform:rotate(-12deg) scale(.92)}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;height:var(--dh,0px);background:var(--bg);box-shadow:0 -8px 24px rgba(34,35,46,.18);display:flex;flex-direction:column;transition:height .3s;overflow:hidden}
+.dbar{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 18px;flex:none}
+.dbar b{font-family:Archivo,sans-serif;font-stretch:120%;font-weight:800;font-size:16px}
+.dbar span{color:var(--mute);font-size:13px;flex:1}
+.dbar .sync{color:var(--teal);font-weight:600}
+.dbar button{width:40px;height:40px;border-radius:10px;font-size:15px;font-weight:700;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.drawer iframe{flex:1;border:0;width:100%;background:#000}
+.dfall{flex:1;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute)}
+.dfall a{color:var(--pur);font-weight:600}
+body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
+</style>
+<button class="smiley raised" id="smiley" aria-expanded="false" aria-controls="drawer" aria-label="Open BASSLINER303 bassline, in sync" title="BASSLINER303, in sync">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffd31a" stroke="#22232e" stroke-width="2.5"/><ellipse cx="17" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><ellipse cx="31" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><path d="M12.5 27.5c2.4 6.2 7 9.3 11.5 9.3s9.1-3.1 11.5-9.3" fill="none" stroke="#22232e" stroke-width="2.8" stroke-linecap="round"/></svg>
+</button>
+<section class="drawer" id="drawer" aria-label="BASSLINER303" hidden>
+  <div class="dbar"><b>BASSLINER<span style="color:#b9532c;flex:none;font-size:inherit">303</span></b><span id="dstat">Tempo, play, stop and Generate follow the drums</span><button id="dbig" aria-label="Taller">↕</button><button id="dclose" aria-label="Close bassline">✕</button></div>
+  <div id="dbody" style="flex:1;display:flex;min-height:0"></div>
+</section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </div>
@@ -446,10 +469,11 @@ function voice(r,t,v){
 }
 
 /* ---------- transport ---------- */
-let step=0,next=0,timer=null;const q=[];
+let step=0,next=0,timer=null,barT=0;const q=[];
 function stepDur(){return 60/S.bpm/4;}
 function schedule(){
   while(next<AC.currentTime+.12){
+    if(step===0)barT=next;
     const t=next+(step%2?S.swing/100*stepDur()*.66:0);
     TRACKS.forEach((_,r)=>{const v=S.pat[r][step];if(v&&!S.mute[r])voice(r,t,v===2?1:.72);});
     q.push({step,t});next+=stepDur();step=(step+1)%16;
@@ -464,12 +488,12 @@ function unlock(){session();initAudio();try{const b=AC.createBufferSource();b.bu
 function play(after){
   unlock();applyFx();
   S.playing=true;step=0;clearInterval(timer);
-  const go=()=>{if(!S.playing)return;next=AC.currentTime+.06;timer=setInterval(schedule,25);schedule();requestAnimationFrame(draw);if(after)setTimeout(after,150);};
+  const go=()=>{if(!S.playing)return;next=AC.currentTime+.06;bass('play',{at:toEpoch(next),bpm:S.bpm});timer=setInterval(schedule,25);schedule();requestAnimationFrame(draw);if(after)setTimeout(after,150);};
   if(AC.state==='running')go();else AC.resume().then(go,go);
   $('play').setAttribute('aria-pressed','true');$('play').setAttribute('aria-label','Stop');$('playIco').innerHTML='<rect x="4" y="4" width="12" height="12" rx="2"/>';
 }
 function stop(){
-  S.playing=false;clearInterval(timer);q.length=0;setCur(-1);
+  bass('stop');S.playing=false;clearInterval(timer);q.length=0;setCur(-1);
   $('play').setAttribute('aria-pressed','false');$('play').setAttribute('aria-label','Play');$('playIco').innerHTML='<path d="M5 3l12 7-12 7z"/>';
 }
 let cur=-1;
@@ -520,7 +544,7 @@ function knobs(box,defs){
 const pct=v=>v+'%';
 function renderTransport(){
   knobs($('tKnobs'),[
-    {l:'Tempo',min:60,max:200,def:GEN[S.genre].bpm[0],get:()=>S.bpm,set:v=>S.bpm=v,f:v=>v+' BPM',on:()=>{applyFx();scribeHead();}},
+    {l:'Tempo',min:60,max:200,def:GEN[S.genre].bpm[0],get:()=>S.bpm,set:v=>S.bpm=v,f:v=>v+' BPM',on:()=>{applyFx();scribeHead();bass('tempo',{bpm:S.bpm});realignSoon();}},
     {l:'Swing',min:0,max:75,def:0,get:()=>S.swing,set:v=>S.swing=v,f:pct,on:scribeHead}
   ]);
 }
@@ -737,6 +761,41 @@ $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
 document.addEventListener('pointerup',()=>setTimeout(sync,0));
 
+/* ---------- BASSLINER303 in sync ---------- */
+const BASS_URL='https://raymalonemac.github.io/tb303gen/?embed=beatliner&fs=0';
+const toEpoch=t=>performance.timeOrigin+performance.now()+(t-AC.currentTime)*1000;
+let bassReady=false,alignT=null,dTall=false;
+function bassWin(){const f=$('bassFrame');return f&&f.contentWindow;}
+function bassApi(){try{const w=bassWin();return w&&w.B303_API;}catch(e){return null;}}
+function bass(cmd,o={}){
+  if(!bassReady)return;
+  const api=bassApi();
+  try{if(api){cmd==='play'?api.play(o.at,o.bpm):cmd==='tempo'?api.tempo(o.bpm):api[cmd]();return;}}catch(e){}
+  try{bassWin().postMessage({src:'beatliner',cmd,...o},'*');}catch(e){}
+}
+function nextBar(){const bar=16*stepDur();let t=barT;while(t<AC.currentTime+.05)t+=bar;return t;}
+function realign(){if(S.playing&&AC)bass('play',{at:toEpoch(nextBar()),bpm:S.bpm});}
+function realignSoon(){clearTimeout(alignT);alignT=setTimeout(realign,350);}
+function setDH(){const h=$('drawer').hidden?0:Math.round(innerHeight*(dTall?.72:.5));document.documentElement.style.setProperty('--dh',h+'px');}
+function openBass(open){
+  const d=$('drawer');if(!open)bass('stop');else if(bassReady)realign();d.hidden=!open;document.body.classList.toggle('bassopen',open);$('smiley').setAttribute('aria-expanded',open);setDH();
+  if(open&&!$('dbody').firstChild){
+    if(location.hostname==='raymalonemac.github.io'){
+      $('dbody').innerHTML='<iframe id="bassFrame" title="BASSLINER303" allow="autoplay; midi" src="'+BASS_URL+'"></iframe>';
+    }else{
+      $('dbody').innerHTML='<div class="dfall"><p>The synced bassline runs on the published site.<br><a href="https://raymalonemac.github.io/beatliner1000/">Open BEATLINER1000 on raymalonemac.github.io</a></p></div>';
+    }
+  }
+}
+addEventListener('message',e=>{const m=e.data||{};if(m.src!=='bassliner'||m.cmd!=='ready'||e.source!==bassWin())return;
+  bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('dstat').innerHTML='<span class="sync">● In sync</span> · tempo, play, stop and Generate follow the drums';});
+$('smiley').addEventListener('click',()=>openBass($('drawer').hidden));
+$('dclose').addEventListener('click',()=>openBass(false));
+$('dbig').addEventListener('click',()=>{dTall=!dTall;setDH();});
+addEventListener('resize',setDH);
+// any tap here also lets the bassline's audio start (iPad/iPhone need it inside a tap)
+document.addEventListener('pointerdown',()=>{const a=bassApi();if(a)try{a.unlock();}catch(e){}},true);
+
 /* ---------- wiring ---------- */
 function renderAll(){renderGrid();renderTransport();renderInst();renderMaster();renderScribe();renderStyle();}
 $('genre').innerHTML=Object.keys(GEN).map(g=>`<option${g===S.genre?' selected':''}>${esc(g)}</option>`).join('');
@@ -751,7 +810,7 @@ function fsUI(){const on=!!fsOn();$('fsIco').innerHTML=on?FS_OUT:FS_IN;$('fs').s
 if(canFs){$('fs').hidden=false;$('fs').addEventListener('click',()=>fsOn()?exitFs():enterFs());document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);}
 function sizeHpos(){$('gg')&&0;const g=$('gen');$('hpos').style.setProperty('--gw',g.offsetWidth+'px');$('hpos').style.left=g.offsetLeft+'px';}
 new ResizeObserver(sizeHpos).observe($('gen'));
-function genGo(){unlock();generate();if(!S.playing)play(enterFs);else enterFs();}
+function genGo(){unlock();generate();bass('generate');if(!S.playing)play(enterFs);else enterFs();}
 $('gen').addEventListener('click',genGo);
 $('play').addEventListener('click',()=>S.playing?stop():play());
 $('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();push();});
