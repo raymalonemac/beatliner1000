@@ -284,16 +284,21 @@ html{background:var(--bg)}
 .dbar span{color:var(--mute);font-size:13px;flex:1}
 .dbar .sync{color:var(--teal);font-weight:600}
 .dbar button{width:40px;height:40px;border-radius:10px;font-size:15px;font-weight:700;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.drawer.min{box-shadow:none;pointer-events:none}
+.smiley.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--teal);animation:pulse 1.6s ease-out infinite}
+.smiley .dot{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--teal);border:2px solid var(--bg);display:none}
+.smiley.live .dot{display:block}
+@keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 .drawer iframe{flex:1;border:0;width:100%;background:#000}
 .dfall{flex:1;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute)}
 .dfall a{color:var(--pur);font-weight:600}
 body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
 </style>
 <button class="smiley raised" id="smiley" aria-expanded="false" aria-controls="drawer" aria-label="Open BASSLINER303 bassline, in sync" title="BASSLINER303, in sync">
-  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffd31a" stroke="#22232e" stroke-width="2.5"/><ellipse cx="17" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><ellipse cx="31" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><path d="M12.5 27.5c2.4 6.2 7 9.3 11.5 9.3s9.1-3.1 11.5-9.3" fill="none" stroke="#22232e" stroke-width="2.8" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffd31a" stroke="#22232e" stroke-width="2.5"/><ellipse cx="17" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><ellipse cx="31" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><path d="M12.5 27.5c2.4 6.2 7 9.3 11.5 9.3s9.1-3.1 11.5-9.3" fill="none" stroke="#22232e" stroke-width="2.8" stroke-linecap="round"/></svg><span class="dot"></span>
 </button>
 <section class="drawer" id="drawer" aria-label="BASSLINER303" hidden>
-  <div class="dbar"><b>BASSLINER<span style="color:#b9532c;flex:none;font-size:inherit">303</span></b><span id="dstat">Tempo, play, stop and Generate follow the drums</span><button id="dbig" aria-label="Taller">↕</button><button id="dclose" aria-label="Close bassline">✕</button></div>
+  <div class="dbar"><b>BASSLINER<span style="color:#b9532c;flex:none;font-size:inherit">303</span></b><span id="dstat">Tempo, play, stop and Generate follow the drums</span><button id="dmin" aria-label="Minimize: keep the bassline playing in the background" title="Minimize (keeps playing)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 14h10"/></svg></button><button id="dbig" aria-label="Taller">↕</button><button id="dclose" aria-label="Close bassline">✕</button></div>
   <div id="dbody" style="flex:1;display:flex;min-height:0"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -776,10 +781,18 @@ function bass(cmd,o={}){
 function nextBar(){const bar=16*stepDur();let t=barT;while(t<AC.currentTime+.05)t+=bar;return t;}
 function realign(){if(S.playing&&AC)bass('play',{at:toEpoch(nextBar()),bpm:S.bpm});}
 function realignSoon(){clearTimeout(alignT);alignT=setTimeout(realign,350);}
-function setDH(){const h=$('drawer').hidden?0:Math.round(innerHeight*(dTall?.72:.5));document.documentElement.style.setProperty('--dh',h+'px');}
-function openBass(open){
-  const d=$('drawer');if(!open)bass('stop');else if(bassReady)realign();d.hidden=!open;document.body.classList.toggle('bassopen',open);$('smiley').setAttribute('aria-expanded',open);setDH();
-  if(open&&!$('dbody').firstChild){
+let dState='closed';
+function setDH(){const h=dState==='open'?Math.round(innerHeight*(dTall?.72:.5)):0;document.documentElement.style.setProperty('--dh',h+'px');}
+// closed: bassline stopped · open: drawer shown · min: drawer folded away, bassline keeps playing
+function setBass(st){
+  const d=$('drawer'),was=dState;dState=st;
+  if(st==='closed')bass('stop');else if(was==='closed'&&bassReady)realign();
+  d.hidden=st==='closed';d.classList.toggle('min',st==='min');d.setAttribute('aria-hidden',st==='min');
+  document.body.classList.toggle('bassopen',st==='open');
+  const sm=$('smiley');sm.setAttribute('aria-expanded',st==='open');sm.classList.toggle('live',st==='min'&&bassReady);
+  sm.setAttribute('aria-label',st==='open'?'Minimize BASSLINER303 (keeps playing)':st==='min'?'Show BASSLINER303':'Open BASSLINER303 bassline, in sync');
+  setDH();
+  if(st!=='closed'&&!$('dbody').firstChild){
     if(location.hostname==='raymalonemac.github.io'){
       $('dbody').innerHTML='<iframe id="bassFrame" title="BASSLINER303" allow="autoplay; midi" src="'+BASS_URL+'"></iframe>';
     }else{
@@ -788,9 +801,10 @@ function openBass(open){
   }
 }
 addEventListener('message',e=>{const m=e.data||{};if(m.src!=='bassliner'||m.cmd!=='ready'||e.source!==bassWin())return;
-  bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('dstat').innerHTML='<span class="sync">● In sync</span> · tempo, play, stop and Generate follow the drums';});
-$('smiley').addEventListener('click',()=>openBass($('drawer').hidden));
-$('dclose').addEventListener('click',()=>openBass(false));
+  bassReady=true;bass('tempo',{bpm:S.bpm});realign();$('smiley').classList.toggle('live',dState==='min');$('dstat').innerHTML='<span class="sync">● In sync</span> · tempo, play, stop and Generate follow the drums';});
+$('smiley').addEventListener('click',()=>setBass(dState==='open'?'min':'open'));
+$('dclose').addEventListener('click',()=>setBass('closed'));
+$('dmin').addEventListener('click',()=>setBass('min'));
 $('dbig').addEventListener('click',()=>{dTall=!dTall;setDH();});
 addEventListener('resize',setDH);
 // any tap here also lets the bassline's audio start (iPad/iPhone need it inside a tap)
