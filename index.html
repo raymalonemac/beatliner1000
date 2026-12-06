@@ -62,7 +62,12 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 <style>
 .strip{display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1fr);gap:18px;align-items:center;padding:18px 20px;margin-bottom:26px}
 .field select{width:100%;min-height:48px;padding:0 40px 0 16px;font-size:16px;font-weight:500;appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2362677a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);border-radius:12px;cursor:pointer}
-.gen{min-height:56px;padding:0 30px;border-radius:16px;background:var(--pur);color:#fff;font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:17px;box-shadow:6px 6px 14px var(--lo),-6px -6px 14px var(--hi)}
+.gg{display:flex;gap:10px;align-items:center}
+.nav{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--pur);box-shadow:5px 5px 11px var(--lo),-5px -5px 11px var(--hi)}
+.nav svg{width:20px;height:20px}
+.nav:disabled{color:var(--lo);cursor:default;transform:none}
+.hpos{font-size:12px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums;margin-top:6px;min-height:18px}
+.gen{flex:1;min-height:56px;padding:0 30px;border-radius:16px;background:var(--pur);color:#fff;font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:17px;box-shadow:6px 6px 14px var(--lo),-6px -6px 14px var(--hi)}
 .gen:hover{background:#6649e0}
 .play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
 .play svg{width:20px;height:20px;fill:var(--teal)}
@@ -73,14 +78,18 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 .knob::before{content:"";position:absolute;inset:9px;border-radius:50%;box-shadow:inset 2px 2px 4px var(--lo),inset -2px -2px 4px var(--hi)}
 .knob i{position:absolute;left:50%;top:5px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:var(--teal);transform-origin:50% 22px}
 .kv{font-family:Archivo,sans-serif;font-stretch:105%;font-weight:600;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:4px}
-@media (max-width:760px){.strip{grid-template-columns:auto minmax(0,1fr)}.strip .field{grid-column:1/-1}.knobs{justify-content:flex-end}.gen{grid-column:1/-1}}
+@media (max-width:760px){.strip{grid-template-columns:auto minmax(0,1fr)}.strip .field{grid-column:1/-1}.knobs{justify-content:flex-end}.gg-wrap{grid-column:1/-1}}
 </style>
 <section class="strip raised" aria-label="Transport">
   <div class="field">
     <label class="lab" for="genre">Genre</label>
     <select id="genre"></select>
   </div>
-  <button class="gen" id="gen">Generate</button>
+  <div class="gg-wrap"><div class="gg">
+    <button class="nav" id="prev" aria-label="Previous beat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+    <button class="gen" id="gen">Generate</button>
+    <button class="nav" id="next" aria-label="Next beat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+  </div><div class="hpos" id="hpos" aria-live="polite"></div></div>
   <button class="play raised" id="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 20 20" id="playIco"><path d="M5 3l12 7-12 7z"/></svg></button>
   <div class="knobs" id="tKnobs"></div>
 </section>
@@ -304,9 +313,9 @@ function generate(){
   TRACKS.forEach((_,r)=>{if(S.lock[r])return;for(const k in TP_DEF)S.tp[r][k]=Math.round(sty.w?(1-sty.w)*TP_DEF[k]+sty.w*sty.tp[r][k]:TP_DEF[k]);});
   for(const k in FX_DEF)S.fx[k]=Math.round(sty.w?(1-sty.w)*FX_DEF[k]+sty.w*sty.fx[k]:FX_DEF[k]);
   if(S.genre==='Drum & bass'&&!sty.w){S.tp[IDX.SD].tune=8;S.fx.rev=12;}
-  applyFx();renderAll();
+  applyFx();renderAll();push();
 }
-function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre));choke();renderGrid();renderScribe();}
+function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre));choke();renderGrid();renderScribe();push();}
 
 /* ---------- audio ---------- */
 let AC,bus,noise,trk=[],fxN={};
@@ -542,7 +551,7 @@ $('save').addEventListener('click',()=>{
 });
 $('saves').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.load){const s=prof().saves[+b.dataset.load];S.genre=s.genre;$('genre').value=s.genre;S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();toast('Loaded');}
+  if(b.dataset.load){const s=prof().saves[+b.dataset.load];S.genre=s.genre;$('genre').value=s.genre;S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();push();toast('Loaded');}
   if(b.dataset.del){prof().saves.splice(+b.dataset.del,1);persist();renderStyle();}
 });
 $('styleSel').addEventListener('change',e=>{ST.active=e.target.value;persist();renderStyle();});
@@ -572,13 +581,27 @@ $('imp').addEventListener('change',async e=>{
   e.target.value='';
 });
 
+/* ---------- beat history (previous / next) ---------- */
+const H=[];let hi=-1;
+const snapOf=()=>({genre:S.genre,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing});
+function push(){H.splice(hi+1);H.push(snapOf());if(H.length>50)H.shift();hi=H.length-1;navUI();}
+function sync(){if(hi>=0)H[hi]=snapOf();}
+function go(d){const i=hi+d;if(i<0||i>=H.length)return;sync();hi=i;const s=H[hi];
+  S.genre=s.genre;$('genre').value=s.genre;S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;
+  TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();navUI();}
+function navUI(){$('prev').disabled=hi<=0;$('next').disabled=hi>=H.length-1;$('hpos').textContent=H.length>1?`Beat ${hi+1} of ${H.length}`:'';}
+$('prev').addEventListener('click',()=>go(-1));
+$('next').addEventListener('click',()=>go(1));
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.closest('.knob'))return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);});
+document.addEventListener('pointerup',()=>setTimeout(sync,0));
+
 /* ---------- wiring ---------- */
 function renderAll(){renderGrid();renderTransport();renderInst();renderMaster();renderScribe();renderStyle();}
 $('genre').innerHTML=Object.keys(GEN).map(g=>`<option${g===S.genre?' selected':''}>${esc(g)}</option>`).join('');
 $('genre').addEventListener('change',e=>{S.genre=e.target.value;generate();});
 $('gen').addEventListener('click',generate);
 $('play').addEventListener('click',()=>S.playing?stop():play());
-$('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();});
+$('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();push();});
 $('dev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dev=b.dataset.d;
   document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderScribe();});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.closest('button')){e.preventDefault();S.playing?stop():play();}});
