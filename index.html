@@ -66,7 +66,7 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 
 <style>
 .strip{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px 26px;align-items:center;padding:18px 20px 22px;margin-bottom:26px}
-.fields{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px}
 .field select{width:100%;min-height:48px;padding:0 40px 0 16px;font-size:16px;font-weight:500;appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2362677a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);border-radius:12px;cursor:pointer}
 .gg{display:flex;gap:12px;align-items:center;position:relative;padding-top:20px}
 .strip{align-items:start}
@@ -99,7 +99,7 @@ body{max-width:100vw}
 <section class="strip raised" aria-label="Transport">
   <div class="fields">
     <div class="field"><label class="lab" for="genre">Genre</label><select id="genre"></select></div>
-    <div class="field kit"><label class="lab" for="kit">Sounds</label><select id="kit"><option value="606">606</option><option value="505">505</option><option value="909">909</option><option value="808">808</option></select></div>
+    <div class="field kit"><label class="lab" for="kit">Sounds</label><select id="kit"><option value="auto">Auto · 909</option><option value="606">606</option><option value="505">505</option><option value="909">909</option><option value="808">808</option></select></div>
   </div>
   <div class="gg">
     <button class="nav" id="prev" aria-label="Previous beat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
@@ -344,24 +344,96 @@ const DEV={
  'TR-8S':{tracks:TRACKS.map(t=>t.id),fold:{}},
  'TR-6S':{tracks:['BD','SD','LT','HC','CH','OH'],fold:{HT:'LT',RS:'SD',CC:'OH',RC:'CH'}}
 };
-// Genre templates: per step, digit = chance of a hit (9 = always, . = never)
+// Genre styles. Each genre has a few sub-styles ("variants") picked at random on Generate.
+// Step strings: '.' never · '1'-'9' chance of a hit (9 = always) · 'A'-'I' same chances, played as an accent.
+// kit: best synth kit for it · snd: starting sound settings · bpm/sw override the genre's when given.
 const GEN={
- 'Drum & bass':{bpm:[170,176],sw:[0,8],t:{BD:'9.....2...9...2.',SD:'....9..2.2..9..2',LT:'...........2..3.',HT:'..............2.',RS:'..3....2..3.....',HC:'............2...',CH:'7272727272727272',OH:'......3.......4.',CC:'4...............',RC:'................'},dice:{RC:'7.4.7.4.7.4.7.4.'}},
- 'Dubstep':{bpm:[138,142],sw:[0,10],t:{BD:'9.....4...6.....',SD:'........9.......',LT:'..............3.',HT:'.............3..',RS:'...3.......3....',HC:'........6.......',CH:'6.3.6.3.6.3.6.3.',OH:'.......3.......4',CC:'5...............',RC:'....2.......2...'}},
- 'Techno':{bpm:[128,136],sw:[0,6],t:{BD:'9...9...9...9...',SD:'........2......3',LT:'.......2......3.',HT:'..........2.....',RS:'...3..2....3..2.',HC:'....6.......6...',CH:'5353535353535353',OH:'..9...9...9...9.',CC:'2...............',RC:'..3...3...3...3.'}},
- 'Acid':{bpm:[125,132],sw:[10,20],t:{BD:'9...9...9...9...',SD:'........3......2',LT:'......3.......2.',HT:'..........3.....',RS:'...4......4..3..',HC:'....8.......8...',CH:'7373737373737373',OH:'..9...9...9...9.',CC:'3...............',RC:'..2...2...2...2.'}},
- 'House':{bpm:[120,126],sw:[8,22],t:{BD:'9...9...9...9...',SD:'....3.......3...',LT:'..............2.',HT:'...........2....',RS:'..2..3....2..3..',HC:'....9.......9...',CH:'7.2.7.2.7.2.7.2.',OH:'..9...9...9...9.',CC:'3...............',RC:'..........2.....'}},
- 'Tech house':{bpm:[124,128],sw:[8,18],t:{BD:'9...9...9...9..2',SD:'.......3.......3',LT:'...4......4.....',HT:'......4.....4...',RS:'...5..4...5..3..',HC:'....9.......9...',CH:'7373737373737373',OH:'..8...8...8...8.',CC:'2...............',RC:'2.......2.......'}},
- 'Trance':{bpm:[136,140],sw:[0,3],t:{BD:'9...9...9...9...',SD:'....3.......3...',LT:'..............3.',HT:'...............3',RS:'.......2.......2',HC:'....9.......9...',CH:'5.5.5.5.5.5.5.5.',OH:'..9...9...9...9.',CC:'6...............',RC:'4.4.4.4.4.4.4.4.'}},
- 'Breakbeat':{bpm:[128,138],sw:[6,20],t:{BD:'9......6..9..4..',SD:'..2.9..3...29..2',LT:'...........3....',HT:'..............3.',RS:'......3.......3.',HC:'....4.......4...',CH:'8.8.8.8.8.8.8.8.',OH:'......4.......5.',CC:'5...............',RC:'....2.......2...'}},
- 'Electro':{bpm:[120,132],sw:[0,10],t:{BD:'9..7...5..9..6..',SD:'....9.......9...',LT:'..........3..4..',HT:'.........3...3..',RS:'.....4.....4....',HC:'....9.......9...',CH:'7575757575757575',OH:'.............4..',CC:'3...............',RC:'........2.......'}},
- 'Hardgroove':{bpm:[132,140],sw:[6,16],t:{BD:'9...9...9...9.3.',SD:'.......3.......3',LT:'...4......4.....',HT:'......4.....4...',RS:'..6..5.6..5..6..',HC:'....7.......7...',CH:'5555555555555555',OH:'..8...8...8...8.',CC:'2...............',RC:'6.6.6.6.6.6.6.6.'}}
+ 'Drum & bass':{bpm:[172,176],sw:[0,6],kit:'909',
+  snd:{BD:{dec:35,tune:5},SD:{tune:12,dec:40,lvl:90},CH:{dec:35}},fx:{rev:14,cmp:45},
+  dice:{RC:'7.4.7.4.7.4.7.4.',HT:'..........3..4..'},
+  v:[
+   {n:'Two-step roller',w:4,t:{BD:'I.........9.....',SD:'....I..3....I..3',LT:'..............2.',RS:'..2.....3.2.....',CH:'9.6.9.6.9.6.9.63',OH:'......4.......3.',CC:'3...............'}},
+   {n:'Jump up',w:2,t:{BD:'I.....3...9...3.',SD:'....I.......I...',HC:'....6.......6...',RS:'.....3.....3....',CH:'7474747474747474',OH:'..5.......5.....',CC:'5...............'}},
+   {n:'Neuro step',w:2,t:{BD:'I......9..3.....',SD:'....I.......I...',RS:'..3....3..3.....',CH:'8.8.8.8.8.8.8.8.',OH:'...3.......3....',CC:'4...............'}},
+   {n:'Halftime',w:1,t:{BD:'I.....3...5.....',SD:'........I.......',RS:'...3.......3...3',CH:'6.4.6.4.6.4.6.4.',OH:'......3.......3.',CC:'4...............'}}
+  ]},
+ 'Dubstep':{bpm:[140,145],sw:[0,8],kit:'909',
+  snd:{BD:{dec:45},SD:{tune:-6,dec:65,snd:35,lvl:92}},fx:{rev:25,cmp:45},
+  v:[
+   {n:'Halfstep',w:3,t:{BD:'I.........6.....',SD:'........I.......',HC:'........5.......',RS:'...3.......3....',CH:'5.3.5.3.5.3.5.3.',OH:'..............4.',CC:'4...............'}},
+   {n:'Riddim',w:3,t:{BD:'I.I...5.....3...',SD:'........I.......',RS:'....4.......4...',CH:'6.3.6.3.6.3.6.3.',OH:'......3.........',CC:'5...............'}},
+   {n:'Tearout',w:2,t:{BD:'I.I.....3.6.....',SD:'........I.....3.',HC:'........6.......',RS:'....3.......3...',CH:'6363636363636363',CC:'6...............'}},
+   {n:'Deep UK',w:2,kit:'808',t:{BD:'I.....6...4...3.',SD:'........I.......',RS:'..4...3....4..3.',CH:'4.2.4.2.4.2.4.2.',OH:'...3.......3....'}}
+  ]},
+ 'Techno':{bpm:[128,136],sw:[0,8],kit:'909',
+  snd:{BD:{dec:60,drv:25},OH:{dec:45}},fx:{rev:15,cmp:45},
+  v:[
+   {n:'Peak time',w:3,t:{BD:'9...9...9...9...',HC:'....7.......7...',CH:'5.3.5.3.5.3.5.3.',OH:'..I...I...I...I.',RC:'..6...6...6...6.',RS:'...3..3....3..3.',LT:'......2.......2.',CC:'2...............'}},
+   {n:'Hypnotic roll',w:3,t:{BD:'9...9...9...9...',CH:'G5G5G5G5G5G5G5G5',OH:'..5.......5.....',RS:'.....4.......4..',LT:'...3......3.....',CC:'2...............'}},
+   {n:'Dark rumble',w:2,t:{BD:'9...9...9...9...',LT:'..3...3...3...3.',CH:'.3.3.3.3.3.3.3.3',OH:'..9...9...9...9.',RC:'G.5.G.5.G.5.G.5.',HC:'....4.......4...'}},
+   {n:'Broken UK',w:1,t:{BD:'9..6..9...6.3...',SD:'....9.......9...',RS:'..4..3...4....3.',CH:'7373737373737373',OH:'......3.......3.'}}
+  ]},
+ 'Hard techno':{bpm:[150,160],sw:[0,4],kit:'909',
+  snd:{BD:{dec:55,drv:60,lvl:88},OH:{dec:40},CH:{lvl:70}},fx:{cmp:65,rev:10},
+  v:[
+   {n:'Warehouse stomp',w:3,t:{BD:'I...I...I...I...',HC:'....7.......7...',CH:'8888888888888888',OH:'..9...9...9...9.',RC:'..6...6...6...6.',CC:'5...............'}},
+   {n:'Schranz',w:2,t:{BD:'I...I...I...I.3.',RS:'..6..6..6..6..6.',HT:'..4..4...4..4...',CH:'6666666666666666',OH:'..I...I...I...I.',HC:'....5.......5...'}},
+   {n:'Hard trance-y',w:1,t:{BD:'I...I...I...I...',HC:'....8.......8...',CH:'7.7.7.7.7.7.7.7.',OH:'..I...I...I...I.',RC:'4.4.4.4.4.4.4.4.',CC:'6...............'}}
+  ]},
+ 'Acid':{bpm:[125,135],sw:[6,18],kit:'909',
+  snd:{BD:{dec:55,drv:10}},fx:{dly:12,rev:15},
+  v:[
+   {n:'Acid house',w:3,kit:'808',bpm:[122,128],sw:[12,22],t:{BD:'9...9...9...9...',HC:'....8.......8...',CH:'7.3.7.3.7.3.7.3.',OH:'..9...9...9...9.',RS:'...4..3....4..3.',CC:'3...............'}},
+   {n:'Acid techno',w:3,bpm:[130,138],sw:[0,8],t:{BD:'9...9...9...9...',SD:'.......3......43',HC:'....6.......6...',CH:'7474747474747474',OH:'..8...8...8...8.',RC:'..5...5...5...5.'}}
+  ]},
+ 'House':{bpm:[120,126],sw:[12,25],kit:'909',
+  snd:{BD:{dec:55},HC:{snd:20},OH:{dec:55}},fx:{rev:18},
+  v:[
+   {n:'Classic',w:3,t:{BD:'9...9...9...9...',HC:'....I.......I...',CH:'6.2.6.2.6.2.6.2.',OH:'..9...9...9...9.',RS:'..2..3....2..3..',CC:'3...............'}},
+   {n:'Jackin',w:3,t:{BD:'9...9...9...9...',HC:'....I.......I...',SD:'...2...3...2.3..',CH:'7.4.7.4.7.4.7.4.',OH:'..8...8...8...8.',RS:'.....3.......3..'}},
+   {n:'Deep',w:2,kit:'808',bpm:[118,124],t:{BD:'9...9...9...9...',HC:'....8.......8...',RS:'..3..4.....3..4.',CH:'..7...7...7...7.',OH:'......3.......3.'}}
+  ]},
+ 'Tech house':{bpm:[124,128],sw:[10,18],kit:'909',
+  snd:{BD:{dec:45,drv:15},RS:{snd:25}},fx:{dly:10,rev:15,cmp:40},
+  v:[
+   {n:'Groove',w:4,t:{BD:'9...9...9...9...',HC:'....I.......I...',SD:'....6.......6...',CH:'7373737373737373',OH:'..9...9...9...9.',RS:'...5..4...5..3..',LT:'...4......4.....',HT:'......4.....4...'}},
+   {n:'Pumping',w:2,t:{BD:'9...9...9...9...',HC:'....I.......I...',SD:'....9.......9.55',CH:'7.7.7.7.7.7.7.7.',OH:'..I...I...I...I.',RS:'.......4.......4',CC:'3...............'}},
+   {n:'Minimal roll',w:2,t:{BD:'9...9...9...9...',HC:'....7.......7...',RS:'.4..5..4.4..5..3',CH:'..7...7...7...7.',OH:'......4.......4.',LT:'.........3......'}}
+  ]},
+ 'Trance':{bpm:[136,140],sw:[0,3],kit:'909',
+  snd:{BD:{dec:55,drv:15},HC:{snd:30},OH:{dec:50}},fx:{rev:22},
+  v:[
+   {n:'Classic',w:3,t:{BD:'9...9...9...9...',HC:'....9.......9...',SD:'....5.......5...',CH:'5.5.5.5.5.5.5.5.',OH:'..I...I...I...I.',RC:'4.4.4.4.4.4.4.4.',CC:'6...............'}},
+   {n:'Hard dance',w:2,bpm:[148,156],t:{BD:'I...I...I...I...',HC:'....8.......8...',CH:'7777777777777777',OH:'..I...I...I...I.',RC:'..6...6...6...6.',CC:'5...............'}},
+   {n:'Snare build',w:1,t:{BD:'9...9...9...9...',HC:'....9.......9...',SD:'....5...5.5.5555',CH:'5.5.5.5.5.5.5.5.',OH:'..I...I...I...I.',CC:'6...............'}}
+  ]},
+ 'Breakbeat':{bpm:[128,136],sw:[8,18],kit:'909',
+  snd:{SD:{tune:6}},fx:{cmp:50,rev:12},
+  v:[
+   {n:'Funky breaks',w:3,t:{BD:'I......6..I.....',SD:'....I..3.3..I..3',CH:'8.8.8.8.8.8.8.8.',OH:'......3.......4.',CC:'4...............'}},
+   {n:'Amen-style',w:2,bpm:[136,140],t:{BD:'I.9.......99....',SD:'....I..6.6..I..6',CH:'7.7.7.7.7.7.7.7.',RC:'..........3.....',CC:'5...............'}},
+   {n:'UK garage 2-step',w:3,bpm:[130,134],sw:[22,30],t:{BD:'I.........9.....',SD:'....I.......I...',HC:'....6.......6...',RS:'..4.....4..3....',CH:'..7.3.7...7.3.7.',OH:'......3.........'}}
+  ]},
+ 'Electro':{bpm:[120,132],sw:[0,8],kit:'808',
+  snd:{BD:{dec:75},HC:{snd:25}},fx:{dly:15,rev:12},
+  v:[
+   {n:'Classic electro',w:3,t:{BD:'I.....9...9.....',SD:'....I.......I...',HC:'....8.......8...',CH:'7.7.7.7.7.7.7477',OH:'..............5.',CC:'4...............'}},
+   {n:'Detroit',w:2,t:{BD:'I..6..9...9..6..',SD:'....I.......I...',RS:'.....4.....4....',CH:'7777777777777777',OH:'.............3..'}},
+   {n:'Miami bass',w:2,t:{BD:'I.....9.9.....6.',SD:'....I.......I...',HC:'....6.......6...',CH:'6.6.6.6.66.6.6.6',RS:'...4......4.....',LT:'..........3..4..',HT:'.........3...3..'}},
+   {n:'Lo-fi electro',w:1,kit:'606',t:{BD:'I..7..9...7.....',SD:'....I.......I...',CH:'7.7.7.7.7.7.7.7.',OH:'......4.......4.',RS:'..3........3....'}}
+  ]},
+ 'Hardgroove':{bpm:[138,148],sw:[6,14],kit:'909',
+  snd:{BD:{dec:55,drv:30},OH:{dec:60,lvl:85},RC:{lvl:70}},fx:{cmp:55,rev:12},
+  v:[
+   {n:'Loopy groove',w:3,t:{BD:'9...9...9...9...',SD:'.......3.......3',RS:'..6..5.6..5..6..',HC:'....7.......7...',CH:'5555555555555555',OH:'..I...I...I...I.',RC:'6.6.6.6.6.6.6.6.',LT:'...4......4.....',HT:'......4.....4...',CC:'2...............'}},
+   {n:'Tribal',w:2,t:{BD:'9...9...9...9...',HC:'....6.......6...',RS:'...5...5...5...5',LT:'..5..5....5..5..',HT:'.4..4..4.4..4..4',CH:'6.6.6.6.6.6.6.6.',OH:'..I...I...I...I.'}}
+  ]}
 };
 const TP_DEF={lvl:80,tune:0,dec:50,drv:0,snd:0};
 const FX_DEF={flt:0,dly:0,rev:15,cmp:30,vol:80};
 const KEY='beatliner1000.v1';
 
-const S={genre:'Drum & bass',kit:'606',pat:TRACKS.map(()=>Array(16).fill(0)),mute:TRACKS.map(()=>false),lock:TRACKS.map(()=>false),
+const S={genre:'Drum & bass',kit:'909',kitMode:'auto',variant:'',pat:TRACKS.map(()=>Array(16).fill(0)),mute:TRACKS.map(()=>false),lock:TRACKS.map(()=>false),
   tp:TRACKS.map(()=>({...TP_DEF})),fx:{...FX_DEF},sel:0,bpm:174,swing:0,dev:'TR-1000',playing:false};
 
 /* ---------- storage (one browser only) ---------- */
@@ -389,33 +461,44 @@ function styleOf(genre){
   // Influence grows with every save: 1 save ≈ 17%, 5 ≈ 50%, 15 ≈ 75%, capped at 85%
   return{n,w:Math.min(.85,n/(n+5)),hit,acc,tp,fx,bpm:avg(s=>s.bpm),sw:avg(s=>s.swing)};
 }
-function genTrack(r,sty,rolled){
-  const g=GEN[S.genre],id=TRACKS[r].id,tpl=(rolled&&g.dice&&g.dice[id])||g.t[id],row=[];
+const variantOf=()=>GEN[S.genre].v.find(v=>v.n===S.variant)||GEN[S.genre].v[0];
+const bestKit=()=>variantOf().kit||GEN[S.genre].kit;
+function pickVariant(){const vs=GEN[S.genre].v;let r=Math.random()*vs.reduce((a,v)=>a+v.w,0);for(const v of vs){if((r-=v.w)<0)return v;}return vs[0];}
+// starting sound for the genre: defaults + genre preset
+function baseTp(r){return {...TP_DEF,...((GEN[S.genre].snd||{})[TRACKS[r].id]||{})};}
+function baseFx(){return {...FX_DEF,...(GEN[S.genre].fx||{})};}
+function genTrack(r,sty,tpl){
+  const row=[];tpl=tpl||'................';
   for(let c=0;c<16;c++){
-    const d=tpl[c]==='.'?0:+tpl[c]/9;
+    const ch=tpl[c];let d=0,acc=0;
+    if(ch>='1'&&ch<='9')d=+ch/9;else if(ch>='A'&&ch<='I'){d=(ch.charCodeAt(0)-64)/9;acc=1;}
     const p=sty.w?(1-sty.w)*d+sty.w*sty.hit[r][c]:d;
-    if(Math.random()<p){
-      const base=(c%4===0?.3:.08)*(['BD','SD','HC','CH','OH'].includes(TRACKS[r].id)?1:.4);
-      const pa=sty.w?(1-sty.w)*base+sty.w*sty.acc[r][c]:base;
-      row.push(Math.random()<pa?2:1);
-    }else row.push(0);
+    if(Math.random()<p){const pa=sty.w?(1-sty.w)*acc+sty.w*sty.acc[r][c]:acc;row.push(Math.random()<pa?2:1);}else row.push(0);
   }
   return row;
 }
 function choke(){for(let c=0;c<16;c++)if(S.pat[IDX.OH][c]&&S.pat[IDX.CH][c]&&!S.lock[IDX.CH])S.pat[IDX.CH][c]=0;}
 function generate(){
-  const g=GEN[S.genre],sty=styleOf(S.genre);
-  TRACKS.forEach((_,r)=>{if(!S.lock[r])S.pat[r]=genTrack(r,sty);});
+  const g=GEN[S.genre],v=pickVariant(),sty=styleOf(S.genre);S.variant=v.n;
+  if(S.kitMode==='auto')S.kit=bestKit();
+  TRACKS.forEach((t,r)=>{if(!S.lock[r])S.pat[r]=genTrack(r,sty,v.t[t.id]);});
   choke();
-  const b=Math.round(rnd(g.bpm[0],g.bpm[1])),sw=Math.round(rnd(g.sw[0],g.sw[1]));
+  const br=v.bpm||g.bpm,sr=v.sw||g.sw,b=Math.round(rnd(br[0],br[1])),sw=Math.round(rnd(sr[0],sr[1]));
   S.bpm=sty.w?Math.round((1-sty.w)*b+sty.w*sty.bpm):b;
   S.swing=sty.w?Math.round((1-sty.w)*sw+sty.w*sty.sw):sw;
-  TRACKS.forEach((_,r)=>{if(S.lock[r])return;for(const k in TP_DEF)S.tp[r][k]=Math.round(sty.w?(1-sty.w)*TP_DEF[k]+sty.w*sty.tp[r][k]:TP_DEF[k]);});
-  for(const k in FX_DEF)S.fx[k]=Math.round(sty.w?(1-sty.w)*FX_DEF[k]+sty.w*sty.fx[k]:FX_DEF[k]);
-  if(S.genre==='Drum & bass'&&!sty.w){S.tp[IDX.SD].tune=8;S.fx.rev=12;}
-  applyFx();renderAll();push();
+  TRACKS.forEach((_,r)=>{if(S.lock[r])return;const bt=baseTp(r);for(const k in TP_DEF)S.tp[r][k]=Math.round(sty.w?(1-sty.w)*bt[k]+sty.w*sty.tp[r][k]:bt[k]);});
+  const bf=baseFx();for(const k in FX_DEF)S.fx[k]=Math.round(sty.w?(1-sty.w)*bf[k]+sty.w*sty.fx[k]:bf[k]);
+  TRACKS.forEach((_,r)=>applyTrack(r));applyFx();kitUI();renderAll();push();
 }
-function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre),true);choke();renderGrid();renderScribe();push();}
+// dice: this track's line from a random sub-style of the genre (or its dice-only line)
+function dice(r){
+  const g=GEN[S.genre],id=TRACKS[r].id,opts=g.v.filter(v=>v.t[id]).map(v=>v.t[id]);
+  if(g.dice&&g.dice[id])opts.push(g.dice[id],g.dice[id]);
+  S.pat[r]=genTrack(r,styleOf(S.genre),opts.length?opts[Math.floor(Math.random()*opts.length)]:null);
+  if(!S.pat[r].some(Boolean))S.pat[r]=genTrack(r,styleOf(S.genre),opts[0]);
+  choke();renderGrid();renderScribe();push();
+}
+function kitUI(){const o=$('kit').querySelector('option[value=auto]');if(o)o.textContent='Auto · '+bestKit();$('kit').value=S.kitMode==='auto'?'auto':S.kit;}
 
 /* ---------- audio ---------- */
 let AC,bus,noise,trk=[],fxN={};
@@ -542,7 +625,7 @@ function renderGrid(){
     <div class="rt"><button class="mini" data-mute="${r}" aria-pressed="${S.mute[r]}" aria-label="Mute ${t.id}">M</button><button class="mini" data-lock="${r}" aria-pressed="${S.lock[r]}" aria-label="Lock ${t.id}">${ICO.lock}</button><button class="mini" data-dice="${r}" aria-label="Re-roll ${t.id}">${ICO.dice}</button></div>
   </div>`).join('');
   rows.innerHTML=h;
-  $('patTitle').textContent=`Pattern · ${S.genre}`;
+  $('patTitle').textContent=`${S.genre} · ${S.variant||'Pattern'}`;
   if(cur>=0)setCur(cur);
 }
 rows.addEventListener('click',e=>{
@@ -741,12 +824,12 @@ function renderStyle(){
 }
 $('save').addEventListener('click',()=>{
   if(!S.pat.some(r=>r.some(Boolean))){toast('Nothing to save yet');return;}
-  prof().saves.push({genre:S.genre,kit:S.kit,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing,ts:Date.now()});
+  prof().saves.push({genre:S.genre,kit:S.kit,variant:S.variant,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing,ts:Date.now()});
   persist();renderStyle();const n=styleOf(S.genre).n;toast(`Saved to “${ST.active}” · ${n} ${S.genre} ${n>1?'saves':'save'}`);
 });
 $('saves').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.load){const s=prof().saves[+b.dataset.load];S.genre=s.genre;$('genre').value=s.genre;if(KIT[s.kit]){S.kit=s.kit;$('kit').value=s.kit;}S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();push();toast('Loaded');}
+  if(b.dataset.load){const s=prof().saves[+b.dataset.load];S.genre=s.genre;$('genre').value=s.genre;if(KIT[s.kit]){S.kit=s.kit;if(S.kitMode!=='auto')S.kitMode=s.kit;}S.variant=s.variant||'';kitUI();S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();push();toast('Loaded');}
   if(b.dataset.del){prof().saves.splice(+b.dataset.del,1);persist();renderStyle();}
 });
 $('styleSel').addEventListener('change',e=>{ST.active=e.target.value;persist();renderStyle();});
@@ -778,11 +861,11 @@ $('imp').addEventListener('change',async e=>{
 
 /* ---------- beat history (previous / next) ---------- */
 const H=[];let hi=-1;
-const snapOf=()=>({genre:S.genre,kit:S.kit,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing});
+const snapOf=()=>({genre:S.genre,kit:S.kit,variant:S.variant,pat:S.pat.map(r=>[...r]),tp:S.tp.map(p=>({...p})),fx:{...S.fx},bpm:S.bpm,swing:S.swing});
 function push(){H.splice(hi+1);H.push(snapOf());if(H.length>50)H.shift();hi=H.length-1;navUI();}
 function sync(){if(hi>=0)H[hi]=snapOf();}
 function go(d){const i=hi+d;if(i<0||i>=H.length)return;sync();hi=i;const s=H[hi];
-  S.genre=s.genre;$('genre').value=s.genre;S.kit=s.kit;$('kit').value=s.kit;S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;
+  S.genre=s.genre;$('genre').value=s.genre;S.kit=s.kit;S.variant=s.variant;if(S.kitMode!=='auto')S.kitMode=s.kit;kitUI();S.pat=s.pat.map(r=>[...r]);S.tp=s.tp.map(p=>({...p}));S.fx={...s.fx};S.bpm=s.bpm;S.swing=s.swing;
   TRACKS.forEach((_,r)=>applyTrack(r));applyFx();renderAll();navUI();}
 function navUI(){$('prev').disabled=hi<=0;$('next').disabled=hi>=H.length-1;$('hpos').textContent=H.length>1?`Beat ${hi+1} of ${H.length}`:'';}
 $('prev').addEventListener('click',()=>go(-1));
@@ -852,7 +935,7 @@ document.addEventListener('pointerdown',()=>{const a=bassApi();if(a)try{a.unlock
 /* ---------- wiring ---------- */
 function renderAll(){renderGrid();renderTransport();renderInst();renderMaster();renderScribe();renderStyle();}
 $('genre').innerHTML=Object.keys(GEN).map(g=>`<option${g===S.genre?' selected':''}>${esc(g)}</option>`).join('');
-$('kit').addEventListener('change',e=>{S.kit=e.target.value;applyFx();sync();renderScribe();if(!S.playing){initAudio();AC.resume();voice(IDX.BD,AC.currentTime+.02,.85);voice(IDX.CH,AC.currentTime+.2,.8);voice(IDX.SD,AC.currentTime+.4,.85);}});
+$('kit').addEventListener('change',e=>{const v=e.target.value;S.kitMode=v==='auto'?'auto':v;S.kit=v==='auto'?bestKit():v;kitUI();applyFx();sync();renderScribe();if(!S.playing){initAudio();AC.resume();voice(IDX.BD,AC.currentTime+.02,.85);voice(IDX.CH,AC.currentTime+.2,.8);voice(IDX.SD,AC.currentTime+.4,.85);}});
 $('genre').addEventListener('change',e=>{S.genre=e.target.value;generate();});
 const FS_IN='<path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/>',FS_OUT='<path d="M7.5 3v4.5H3M17 7.5h-4.5V3M12.5 17v-4.5H17M3 12.5h4.5V17"/>';
 const de=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
