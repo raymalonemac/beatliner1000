@@ -42,6 +42,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 .seg{display:flex;padding:5px;gap:4px}
 .seg button{background:transparent;padding:10px 14px;min-height:44px;border-radius:10px;font-family:Archivo,sans-serif;font-stretch:110%;font-weight:600;font-size:14px;color:var(--mute)}
 .seg button[aria-pressed=true]{color:var(--ink);background:var(--bg);box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.hright{display:flex;align-items:flex-end;gap:14px;margin-left:auto}
+.hright .fs{margin-bottom:2px}
 .lab{font-size:13px;color:var(--mute);margin:0 0 6px 4px;display:block}
 </style>
 <header>
@@ -49,13 +51,16 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
     <h1 class="mark">BEATLINER<span>1000</span></h1>
     <p class="sub">Generate dance-floor drum patterns by genre, shape the sound, then program the beat on your own drum machine.</p>
   </div>
-  <div>
+  <div class="hright">
+   <div>
     <span class="lab" id="devLab">Instructions and MIDI for</span>
     <div class="seg inset" id="dev" role="group" aria-labelledby="devLab">
       <button data-d="TR-1000" aria-pressed="true">TR-1000</button>
       <button data-d="TR-8S" aria-pressed="false">TR-8S</button>
       <button data-d="TR-6S" aria-pressed="false">TR-6S</button>
     </div>
+   </div>
+   <button class="fs raised" id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="fsIco"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button>
   </div>
 </header>
 
@@ -101,7 +106,6 @@ html{background:var(--bg)}
     <button class="nav" id="next" aria-label="Next beat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
     <span class="sep"></span>
     <button class="play raised" id="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 20 20" id="playIco"><path d="M5 3l12 7-12 7z"/></svg></button>
-    <button class="fs raised" id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="fsIco"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button>
     <div class="hpos" id="hpos" aria-live="polite"></div>
   </div>
   <div class="knobs" id="tKnobs"></div>
