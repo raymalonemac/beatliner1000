@@ -288,15 +288,15 @@ html{background:var(--bg)}
 .dbar span{color:var(--mute);font-size:13px;flex:1}
 .dbar .sync{color:var(--teal);font-weight:600}
 .dbar button{width:40px;height:40px;border-radius:10px;font-size:15px;font-weight:700;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
-.bpod{position:fixed;z-index:7;right:max(10px,calc(env(safe-area-inset-right) + 10px));bottom:94px;display:flex;gap:10px;padding:12px 12px 10px;border-radius:18px}
-.vf{display:grid;justify-items:center;gap:6px;width:38px}
-.vfad{position:relative;width:30px;height:128px;border-radius:15px;touch-action:none;cursor:ns-resize;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
-.vfad i{position:absolute;left:12px;right:12px;bottom:10px;border-radius:3px;background:linear-gradient(0deg,var(--teal),var(--pur));height:0}
-.vfad b{position:absolute;left:1px;width:28px;height:22px;margin-bottom:-11px;border-radius:8px;background:var(--bg);box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
-.vfad b::after{content:"";position:absolute;left:7px;right:7px;top:10px;height:2px;border-radius:1px;background:var(--ink)}
+.bpod{position:fixed;z-index:7;right:max(10px,calc(env(safe-area-inset-right) + 10px));bottom:94px;display:flex;flex-direction:column;gap:12px;padding:12px 14px;border-radius:18px;width:176px}
+.vf{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.vf small{grid-row:1/3;font-size:12px;font-weight:700;color:var(--mute)}
+.vf span{font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-height:14px}
+.vfad{position:relative;height:28px;border-radius:14px;touch-action:none;cursor:ew-resize;box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.vfad i{position:absolute;top:12px;bottom:12px;left:10px;border-radius:3px;background:linear-gradient(90deg,var(--teal),var(--pur));width:0}
+.vfad b{position:absolute;top:2px;width:22px;height:24px;margin-left:-11px;border-radius:8px;background:var(--bg);box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
+.vfad b::after{content:"";position:absolute;top:6px;bottom:6px;left:10px;width:2px;border-radius:1px;background:var(--ink)}
 .vfad:focus-visible{outline:2px solid var(--pur);outline-offset:3px}
-.vf small{font-size:12px;font-weight:600;color:var(--mute)}
-.vf span{font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min-height:14px}
 .drawer.min{box-shadow:none;pointer-events:none}
 .smiley.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--teal);animation:pulse 1.6s ease-out infinite}
 .smiley .dot{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--teal);border:2px solid var(--bg);display:none}
@@ -311,9 +311,9 @@ body.bassopen .wrap{padding-bottom:calc(var(--dh,0px) + 30px)}
   <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffd31a" stroke="#22232e" stroke-width="2.5"/><ellipse cx="17" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><ellipse cx="31" cy="18.5" rx="2.6" ry="4.2" fill="#22232e"/><path d="M12.5 27.5c2.4 6.2 7 9.3 11.5 9.3s9.1-3.1 11.5-9.3" fill="none" stroke="#22232e" stroke-width="2.8" stroke-linecap="round"/></svg><span class="dot"></span>
 </button>
 <div class="bpod raised" id="bpod" hidden aria-label="Bassline controls">
-  <div class="vf"><span id="bv0"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass volume" data-id="volume" data-i="0"><i></i><b></b></div><small>Vol</small></div>
-  <div class="vf"><span id="bv1"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass low-pass filter cutoff" data-id="cutoff" data-i="1"><i></i><b></b></div><small>LPF</small></div>
-  <div class="vf"><span id="bv2"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass resonance" data-id="reso" data-i="2"><i></i><b></b></div><small>Res</small></div>
+  <div class="vf"><small>Vol</small><span id="bv0"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass volume" data-id="volume" data-i="0"><i></i><b></b></div></div>
+  <div class="vf"><small>LPF</small><span id="bv1"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass low-pass filter cutoff" data-id="cutoff" data-i="1"><i></i><b></b></div></div>
+  <div class="vf"><small>Res</small><span id="bv2"></span><div class="vfad" tabindex="0" role="slider" aria-label="Bass resonance" data-id="reso" data-i="2"><i></i><b></b></div></div>
 </div>
 <section class="drawer" id="drawer" aria-label="BASSLINER303" hidden>
   <div class="dbar"><b>BASSLINER<span style="color:#b9532c;flex:none;font-size:inherit">303</span></b><span id="dstat">Tempo, play, stop and Generate follow the drums</span><button id="dmin" aria-label="Minimize: keep the bassline playing in the background" title="Minimize (keeps playing)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 14h10"/></svg></button><button id="dbig" aria-label="Taller">↕</button><button id="dclose" aria-label="Close bassline">✕</button></div>
@@ -827,17 +827,17 @@ $('dmin').addEventListener('click',()=>setBass('min'));
 $('dbig').addEventListener('click',()=>{dTall=!dTall;setDH();});
 addEventListener('resize',setDH);
 // three bass faders over the smiley while the drawer is folded away
-const PH=128-20;
+const PW=()=>$('bpod').querySelector('.vfad').clientWidth-20;
 function drawFad(el){const a=bassApi(),id=el.dataset.id;if(!a)return;const n=Math.max(0,Math.min(1,a.get(id)));
-  el.querySelector('b').style.bottom=(10+n*PH)+'px';el.querySelector('i').style.height=(n*PH)+'px';
+  el.querySelector('b').style.left=(10+n*PW())+'px';el.querySelector('i').style.width=(n*PW())+'px';
   el.setAttribute('aria-valuenow',Math.round(n*100));el.setAttribute('aria-valuetext',a.fmt(id));$('bv'+el.dataset.i).textContent=a.fmt(id).replace(' Hz','');}
 function podUI(){const show=dState==='min'&&bassReady&&!!bassApi();$('bpod').hidden=!show;if(show)document.querySelectorAll('.vfad').forEach(drawFad);}
 document.querySelectorAll('.vfad').forEach(el=>{
   const set=n=>{const a=bassApi();if(!a)return;a.set(el.dataset.id,Math.max(0,Math.min(1,n)));drawFad(el);};
-  const fromY=y=>{const r=el.getBoundingClientRect();return (r.bottom-10-y)/PH;};
+  const fromX=x=>{const r=el.getBoundingClientRect();return (x-r.left-10)/(r.width-20);};
   el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',100);
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);set(fromY(e.clientY));});
-  el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(fromY(e.clientY));});
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);set(fromX(e.clientX));});
+  el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(fromX(e.clientX));});
   el.addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();const a=bassApi();if(a)set(a.get(el.dataset.id)+d*(e.shiftKey?.1:.02));});
 });
 // any tap here also lets the bassline's audio start (iPad/iPhone need it inside a tap)
