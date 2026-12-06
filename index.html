@@ -250,6 +250,28 @@ html{background:var(--bg)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 <p class="foot">Independent project, not affiliated with or endorsed by Roland. TR-1000, TR-8S and TR-6S are named only to say which machine the instructions and MIDI notes are written for. All sounds here are synthesized in your browser. Styles are kept in this browser only; use Export to move them.</p>
+<style>
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(34,35,46,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.dlg{width:min(460px,100%);padding:24px;border-radius:22px;background:var(--bg);box-shadow:10px 10px 30px rgba(34,35,46,.25),-6px -6px 18px rgba(255,255,255,.6)}
+.dlg h2{margin:0 0 4px}.dlg p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.nrow{display:flex;gap:10px;align-items:center}
+.nrow input{flex:1;min-height:52px;padding:0 16px;border-radius:14px;font-size:18px;font-weight:600;background:var(--bg);box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+.nrow .mini{width:52px;height:52px;flex:none;color:var(--pur)}
+.ext{color:var(--mute);font-size:14px;font-weight:600}
+.dact{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+</style>
+<div class="modal" id="nameDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h2 id="dlgT">Name your beat</h2>
+    <p id="dlgSub"></p>
+    <div class="nrow">
+      <input type="text" id="fname" maxlength="60" aria-label="File name" autocomplete="off" spellcheck="false">
+      <span class="ext">.mid</span>
+      <button class="mini" id="reName" aria-label="Suggest another name"></button>
+    </div>
+    <div class="dact"><button class="tbtn raised" id="dlgNo">Cancel</button><button class="tbtn raised pri" id="dlgOk">Save MIDI</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </div>
@@ -579,11 +601,27 @@ async function saveFile(name,bytes,type){
   try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:new Blob([bytes],{type})});return true;}}}catch(e){if(e&&e.name==='AbortError')return false;}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);return true;}catch(e){return false;}
 }
-$('midi').addEventListener('click',async()=>{
-  const slug=S.genre.toLowerCase().replace(/[^a-z]+/g,'-');
-  const ok=await saveFile(`beatliner1000-${slug}-${S.bpm}bpm-${S.dev}.mid`,buildMidi(),'audio/midi');
-  toast(ok?'MIDI file: 4 bars, channel 10':'The download was blocked');
-});
+const ADJ=['Neon','Concrete','Midnight','Chrome','Velvet','Static','Hollow','Feral','Liquid','Solar','Broken','Infinite','Paper','Molten','Silent','Electric','Rusted','Glass','Phantom','Crystal','Northern','Warehouse','Low','Ultraviolet','Burning','Frozen','Analog','Magnetic','Restless','Golden','Sub','Iron','Lunar','Wired','Dusty','Hyper'];
+const NOUN=['Undertow','Halo','Circuit','Riot','Mirage','Engine','Pulse','Monsoon','Cathedral','Orbit','Ritual','Signal','Tremor','Voltage','Cascade','Furnace','Lantern','Static','Harbour','Comet','Tunnel','Reactor','Garden','Avalanche','Paradox','Satellite','Drift','Ember','Labyrinth','Siren','Afterglow','Overdrive','Horizon','Fracture','Rumble','Machine'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let lastName='';
+function coolName(){let n;do{n=pick(ADJ)+' '+pick(NOUN);}while(n===lastName||n.split(' ')[0]===n.split(' ')[1]);return lastName=n;}
+const dlg=$('nameDlg'),fname=$('fname');let dlgBack=null;
+$('reName').innerHTML=ICO.dice;
+function openName(){dlgBack=document.activeElement;$('dlgSub').textContent=`${S.genre} · ${S.bpm} BPM · ${S.dev} notes · 4 bars on channel 10`;fname.value=coolName();dlg.hidden=false;fname.focus();fname.select();}
+function closeName(){dlg.hidden=true;dlgBack&&dlgBack.focus&&dlgBack.focus();}
+async function saveMidi(){
+  const n=(fname.value.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'').trim()||coolName()).slice(0,60);
+  closeName();const ok=await saveFile(n+'.mid',buildMidi(),'audio/midi');
+  toast(ok?`Saved “${n}.mid”`:'The download was blocked');
+}
+$('midi').addEventListener('click',openName);
+$('reName').addEventListener('click',()=>{fname.value=coolName();fname.focus();fname.select();});
+$('dlgOk').addEventListener('click',saveMidi);
+$('dlgNo').addEventListener('click',closeName);
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeName();});
+dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeName();else if(e.key==='Enter'&&e.target===fname){e.preventDefault();saveMidi();}
+  else if(e.key==='Tab'){const f=[...dlg.querySelectorAll('input,button')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}});
 
 /* ---------- MIDI import ---------- */
 // Default notes, the TR-1000's alternate layer notes, and common General MIDI drum notes
@@ -701,7 +739,7 @@ $('dev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderScribe();});
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
-  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!$('nameDlg').hidden)return;
   const k=e.key;if(e.repeat&&k!=='ArrowLeft'&&k!=='ArrowRight')return;
   if(k==='Enter'){e.preventDefault();genGo();}
   else if(k===' '){e.preventDefault();S.playing?stop():play();}
