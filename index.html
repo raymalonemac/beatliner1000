@@ -415,9 +415,14 @@ function schedule(){
     q.push({step,t});next+=stepDur();step=(step+1)%16;
   }
 }
+// Unlock audio inside the tap itself (iPad/iPhone need a sound started during the gesture)
+function unlock(){initAudio();try{const b=AC.createBufferSource();b.buffer=AC.createBuffer(1,1,AC.sampleRate);b.connect(AC.destination);b.start(0);}catch(e){}
+  if(AC.state!=='running')AC.resume().catch(()=>{});}
 function play(){
-  initAudio();AC.resume();applyFx();
-  S.playing=true;step=0;next=AC.currentTime+.06;timer=setInterval(schedule,25);schedule();requestAnimationFrame(draw);
+  unlock();applyFx();
+  S.playing=true;step=0;clearInterval(timer);
+  const go=()=>{if(!S.playing)return;next=AC.currentTime+.06;timer=setInterval(schedule,25);schedule();requestAnimationFrame(draw);};
+  if(AC.state==='running')go();else AC.resume().then(go,go);
   $('play').setAttribute('aria-pressed','true');$('play').setAttribute('aria-label','Stop');$('playIco').innerHTML='<rect x="4" y="4" width="12" height="12" rx="2"/>';
 }
 function stop(){
@@ -685,7 +690,7 @@ function fsUI(){const on=!!fsOn();$('fsIco').innerHTML=on?FS_OUT:FS_IN;$('fs').s
 if(canFs){$('fs').hidden=false;$('fs').addEventListener('click',()=>fsOn()?exitFs():enterFs());document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);}
 function sizeHpos(){$('gg')&&0;const g=$('gen');$('hpos').style.setProperty('--gw',g.offsetWidth+'px');$('hpos').style.left=g.offsetLeft+'px';}
 new ResizeObserver(sizeHpos).observe($('gen'));
-function genGo(){enterFs();generate();if(!S.playing)play();}
+function genGo(){unlock();generate();if(!S.playing)play();enterFs();}
 $('gen').addEventListener('click',genGo);
 $('play').addEventListener('click',()=>S.playing?stop():play());
 $('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();push();});
