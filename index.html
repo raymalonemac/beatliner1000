@@ -272,7 +272,7 @@ const DEV={
 };
 // Genre templates: per step, digit = chance of a hit (9 = always, . = never)
 const GEN={
- 'Drum & bass':{bpm:[170,176],sw:[0,8],t:{BD:'9.....2...9...2.',SD:'....9..2.2..9..2',LT:'...........2..3.',HT:'..............2.',RS:'..3....2..3.....',HC:'............2...',CH:'7272727272727272',OH:'......3.......4.',CC:'4...............',RC:'3.2.3.2.3.2.3.2.'}},
+ 'Drum & bass':{bpm:[170,176],sw:[0,8],t:{BD:'9.....2...9...2.',SD:'....9..2.2..9..2',LT:'...........2..3.',HT:'..............2.',RS:'..3....2..3.....',HC:'............2...',CH:'7272727272727272',OH:'......3.......4.',CC:'4...............',RC:'................'},dice:{RC:'7.4.7.4.7.4.7.4.'}},
  'Dubstep':{bpm:[138,142],sw:[0,10],t:{BD:'9.....4...6.....',SD:'........9.......',LT:'..............3.',HT:'.............3..',RS:'...3.......3....',HC:'........6.......',CH:'6.3.6.3.6.3.6.3.',OH:'.......3.......4',CC:'5...............',RC:'....2.......2...'}},
  'Techno':{bpm:[128,136],sw:[0,6],t:{BD:'9...9...9...9...',SD:'........2......3',LT:'.......2......3.',HT:'..........2.....',RS:'...3..2....3..2.',HC:'....6.......6...',CH:'5353535353535353',OH:'..9...9...9...9.',CC:'2...............',RC:'..3...3...3...3.'}},
  'Acid':{bpm:[125,132],sw:[10,20],t:{BD:'9...9...9...9...',SD:'........3......2',LT:'......3.......2.',HT:'..........3.....',RS:'...4......4..3..',HC:'....8.......8...',CH:'7373737373737373',OH:'..9...9...9...9.',CC:'3...............',RC:'..2...2...2...2.'}},
@@ -315,8 +315,8 @@ function styleOf(genre){
   // Influence grows with every save: 1 save ≈ 17%, 5 ≈ 50%, 15 ≈ 75%, capped at 85%
   return{n,w:Math.min(.85,n/(n+5)),hit,acc,tp,fx,bpm:avg(s=>s.bpm),sw:avg(s=>s.swing)};
 }
-function genTrack(r,sty){
-  const g=GEN[S.genre],tpl=g.t[TRACKS[r].id],row=[];
+function genTrack(r,sty,rolled){
+  const g=GEN[S.genre],id=TRACKS[r].id,tpl=(rolled&&g.dice&&g.dice[id])||g.t[id],row=[];
   for(let c=0;c<16;c++){
     const d=tpl[c]==='.'?0:+tpl[c]/9;
     const p=sty.w?(1-sty.w)*d+sty.w*sty.hit[r][c]:d;
@@ -341,7 +341,7 @@ function generate(){
   if(S.genre==='Drum & bass'&&!sty.w){S.tp[IDX.SD].tune=8;S.fx.rev=12;}
   applyFx();renderAll();push();
 }
-function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre));choke();renderGrid();renderScribe();push();}
+function dice(r){S.pat[r]=genTrack(r,styleOf(S.genre),true);choke();renderGrid();renderScribe();push();}
 
 /* ---------- audio ---------- */
 let AC,bus,noise,trk=[],fxN={};
