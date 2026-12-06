@@ -4,7 +4,7 @@ Genre drum beat generator for electronic dance music, as a single HTML file.
 
 **Live:** https://raymalonemac.github.io/beatliner1000/
 
-- **Generate** a 16-step pattern for drum & bass, techno, house, tech house, trance, breakbeat, electro or hardgroove.
+- **Generate** a 16-step pattern for drum & bass, dubstep, techno, acid, house, tech house, trance, breakbeat, electro or hardgroove.
 - **Hear it** with built-in synthesized drums (Web Audio, no samples): per-track level, tune, decay, drive and FX send, plus master filter, delay, reverb, compressor and volume.
 - **Tweak it**: tap pads (off, on, accent), mute, lock a track, or re-roll one track with its dice.
 - **Program it** on a TR-1000, TR-8S or TR-6S with step-by-step instructions (TR-6S folds the extra tracks into its 6).
