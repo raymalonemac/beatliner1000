@@ -141,9 +141,10 @@ html{background:var(--bg)}
 <section class="panel raised" aria-label="Sequencer">
   <div class="phead">
     <h2 id="patTitle">Pattern</h2>
-    <p class="hint">Tap a pad: off → on → accent → off. Space plays.</p>
+    <p class="hint">Tap a pad: off → on → accent → off</p>
     <div class="tools">
       <button class="tbtn raised pri" id="save">Save to style</button>
+      <label class="tbtn raised" style="display:inline-grid;place-items:center;cursor:pointer">Load MIDI<input type="file" id="midiIn" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></label>
       <button class="tbtn raised" id="clr">Clear</button>
     </div>
   </div>
@@ -153,6 +154,7 @@ html{background:var(--bg)}
     <span><i style="background:var(--pur2)"></i>Accent</span>
     <span><span class="lay">L</span>Layer track on the TR-1000</span>
     <span>M mute · lock keeps a track when you generate · dice re-rolls one track</span>
+    <span>Keys: Enter generate · Space play/stop · ← → previous/next · S save · L load MIDI</span>
   </div>
 </section>
 
@@ -176,6 +178,13 @@ html{background:var(--bg)}
 
 <style>
 .scribe #scr{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.twh{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:17px;margin:22px 0 0}
+#twk{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.scribe #twk li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi)}
+.scribe #twk li b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:15px}
+.scribe #twk li small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}
+.twv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.twv span{white-space:nowrap}.twv em{font-style:normal;color:var(--mute)}
 .scribe #scr li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;box-shadow:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi)}
 .scribe #scr li b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:700;font-size:15px}
 .scribe #scr li small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}
@@ -209,6 +218,9 @@ html{background:var(--bg)}
     <ol class="how" id="how"></ol>
     <ol id="scr"></ol>
     <p class="note" id="scrNote"></p>
+    <h3 class="twh">Sound settings</h3>
+    <p class="note" style="margin-top:4px">Only knobs moved away from their default. Clock positions assume a knob that runs from 7 o'clock to 5 o'clock.</p>
+    <ol id="twk"></ol>
   </section>
   <section class="panel raised stylep" aria-label="Your style">
     <div class="ptitle"><h2>Your style</h2><span>Learns from the patterns you save</span></div>
@@ -449,7 +461,7 @@ function knobs(box,defs){
   box.querySelectorAll('.knob').forEach(el=>{
     const d=defs[+el.dataset.k],out=el.nextElementSibling;
     const drawK=()=>{const v=d.get();el.firstElementChild.style.transform=`rotate(${-135+270*(v-d.min)/(d.max-d.min)}deg)`;out.textContent=d.f?d.f(v):v;el.setAttribute('aria-valuenow',v);};
-    const setV=v=>{d.set(clamp(Math.round(v),d.min,d.max));drawK();d.on&&d.on();};
+    const setV=v=>{d.set(clamp(Math.round(v),d.min,d.max));drawK();d.on&&d.on();renderTweaks();};
     let y0=0,v0=0,lastTap=0;
     el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;v0=d.get();const now=Date.now();if(now-lastTap<300)setV(d.def);lastTap=now;});
     el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))setV(v0+(y0-e.clientY)*(d.max-d.min)/160);});
@@ -512,13 +524,32 @@ function renderScribe(){
     const t=TRACKS[IDX[id]],orig=S.pat[IDX[id]];
     return `<li><div><b>${id}</b><small>${t.name}${v.from.length?' + '+v.from.join(', '):''}</small></div><div class="chips">${v.hits.map((h,c)=>h?`<span class="chip${h===2?' a':''}${v.from.length&&!orig[c]?' m':''}">${c+1}</span>`:'').join('')}</div></li>`;}).join('')
     :'<li><div><b>Empty</b></div><div class="note" style="margin:0">Generate a beat or tap some pads.</div></li>';
+  renderTweaks();
   const folds=Object.entries(DEV[S.dev].fold).filter(([k])=>S.pat[IDX[k]].some(Boolean));
   $('scrNote').textContent=folds.length?`The ${S.dev} has 6 tracks, so ${folds.map(([a,b])=>a+' is merged into '+b).join(', ')}. Dashed chips are steps that came from a merged track. The MIDI export uses the same mapping.`:`MIDI notes follow the ${S.dev} defaults on channel 10.`;
+}
+const TP_LAB={lvl:['Level',0,100],tune:['Tune',-50,50],dec:['Decay',0,100],drv:['Drive',0,100],snd:['FX send',0,100]};
+const FX_LAB={flt:['Filter',-50,50],dly:['Delay',0,100],rev:['Reverb',0,100],cmp:['Compressor',0,100],vol:['Volume',0,100]};
+function clock(v,min,max){const deg=-135+270*(v-min)/(max-min);let h=Math.round(deg/15)/2;h=((h%12)+12)%12;const w=Math.floor(h)||12;return w+(h%1?':30':'')+" o'clock";}
+function fmtV(k,v){return k==='tune'?(v>0?'+':'')+v:k==='flt'?(v<0?'low-pass '+(-v):v>0?'high-pass '+v:'off'):String(v);}
+function tweaks(){
+  const d=DEV[S.dev],out=[];
+  TRACKS.forEach((t,r)=>{const items=Object.keys(TP_DEF).filter(k=>S.tp[r][k]!==TP_DEF[k]).map(k=>({k,lab:TP_LAB[k][0],v:S.tp[r][k],c:clock(S.tp[r][k],TP_LAB[k][1],TP_LAB[k][2]),def:TP_DEF[k]}));
+    if(!items.length)return;const host=d.tracks.includes(t.id)?t.id:d.fold[t.id];out.push({id:t.id,name:t.name+(host!==t.id?' (on '+host+')':''),items});});
+  const fx=Object.keys(FX_DEF).filter(k=>S.fx[k]!==FX_DEF[k]).map(k=>({k,lab:FX_LAB[k][0],v:S.fx[k],c:clock(S.fx[k],FX_LAB[k][1],FX_LAB[k][2]),def:FX_DEF[k]}));
+  if(fx.length)out.push({id:'Master',name:'Master effects',items:fx});
+  return out;
+}
+function renderTweaks(){
+  const tw=tweaks();
+  $('twk').innerHTML=tw.length?tw.map(g=>`<li><div><b>${g.id}</b><small>${esc(g.name)}</small></div><div class="twv">${g.items.map(i=>`<span>${i.lab} <strong>${fmtV(i.k,i.v)}</strong> <em>≈ ${i.c} · default ${fmtV(i.k,i.def)}</em></span>`).join('')}</div></li>`).join('')
+    :'<li><div><b>None</b></div><div class="note" style="margin:0">All knobs at their defaults.</div></li>';
 }
 function scribeText(){
   const dp=devPattern();
   return `BEATLINER1000 · ${S.genre} · ${S.dev}\nTempo ${S.bpm} BPM, swing ${S.swing}%\n`+
-    Object.entries(dp).filter(([,v])=>v.hits.some(Boolean)).map(([id,v])=>`${id}: ${v.hits.map((h,c)=>h?(c+1)+(h===2?'*':''):'').filter(Boolean).join(' ')}`).join('\n')+'\n* = accent';
+    Object.entries(dp).filter(([,v])=>v.hits.some(Boolean)).map(([id,v])=>`${id}: ${v.hits.map((h,c)=>h?(c+1)+(h===2?'*':''):'').filter(Boolean).join(' ')}`).join('\n')+'\n* = accent'+
+    (tweaks().length?'\n\nSound settings\n'+tweaks().map(g=>`${g.id}: `+g.items.map(i=>`${i.lab} ${fmtV(i.k,i.v)} (~${i.c})`).join(', ')).join('\n'):'');
 }
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(scribeText());toast('Steps copied');}catch(e){toast('Copy was blocked by the browser');}});
 
@@ -545,6 +576,39 @@ $('midi').addEventListener('click',async()=>{
   const ok=await saveFile(`beatliner1000-${slug}-${S.bpm}bpm-${S.dev}.mid`,buildMidi(),'audio/midi');
   toast(ok?'MIDI file: 4 bars, channel 10':'The download was blocked');
 });
+
+/* ---------- MIDI import ---------- */
+// Default notes, the TR-1000's alternate layer notes, and common General MIDI drum notes
+const NOTE_IN={36:'BD',35:'BD',99:'BD',38:'SD',40:'SD',104:'SD',43:'LT',41:'LT',45:'LT',105:'LT',47:'HT',48:'HT',50:'HT',112:'HT',
+  37:'RS',56:'RS',39:'HC',54:'HC',42:'CH',44:'CH',46:'OH',58:'OH',49:'CC',57:'CC',61:'CC',51:'RC',59:'RC',63:'RC',53:'RC'};
+function parseMidi(buf){
+  const d=new DataView(buf),u=new Uint8Array(buf),n=u.length;let p=0;
+  const tag=()=>String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);
+  const vl=()=>{let v=0,b;do{b=u[p++];v=(v<<7)|(b&127);}while(b&128&&p<n);return v;};
+  if(n<14||tag()!=='MThd')throw new Error('That is not a MIDI file');
+  const div=d.getUint16(12);if(div&0x8000)throw new Error('SMPTE-timed MIDI is not supported');
+  p=8+d.getUint32(4);const notes=[];let tempo=null;
+  while(p+8<=n){const id=tag(),L=d.getUint32(p+4);p+=8;const end=Math.min(n,p+L);if(id!=='MTrk'){p=end;continue;}
+    let t=0,rs=0;
+    while(p<end){t+=vl();let st=u[p];if(st>=0x80)p++;else st=rs;
+      if(st===0xFF){const ty=u[p++],len=vl();if(ty===0x51&&tempo===null&&len===3)tempo=(u[p]<<16)|(u[p+1]<<8)|u[p+2];p+=len;}
+      else if(st===0xF0||st===0xF7){p+=vl();}
+      else if(st>=0x80){rs=st;const hi=st&0xF0;if(hi===0xC0||hi===0xD0)p+=1;else{const a=u[p],b=u[p+1];p+=2;if(hi===0x90&&b>0)notes.push({t,n:a,v:b});}}
+      else p++;}
+    p=end;}
+  return{div,notes,tempo};
+}
+function importMidi(buf,name){
+  let m;try{m=parseMidi(buf);}catch(err){toast(err.message||'Could not read that MIDI file');return;}
+  const six=m.div/4,hits=m.notes.filter(x=>NOTE_IN[x.n]).map(x=>({r:IDX[NOTE_IN[x.n]],s:Math.round(x.t/six),v:x.v}));
+  const skipped=m.notes.length-hits.length;
+  if(!hits.length){toast('No drum notes found in that file');return;}
+  const bar=Math.floor(Math.min(...hits.map(h=>h.s))/16)*16,pat=TRACKS.map(()=>Array(16).fill(0));
+  hits.forEach(h=>{const c=h.s-bar;if(c<0||c>15)return;pat[h.r][c]=Math.max(pat[h.r][c],h.v>=110?2:1);});
+  S.pat=pat;if(m.tempo)S.bpm=clamp(Math.round(6e7/m.tempo),60,200);
+  applyFx();renderAll();push();
+  toast(`Loaded ${name} (first bar with drums${skipped?`; ${skipped} non-drum notes skipped`:''})`);
+}
 
 /* ---------- style UI ---------- */
 function renderStyle(){
@@ -606,7 +670,6 @@ function go(d){const i=hi+d;if(i<0||i>=H.length)return;sync();hi=i;const s=H[hi]
 function navUI(){$('prev').disabled=hi<=0;$('next').disabled=hi>=H.length-1;$('hpos').textContent=H.length>1?`Beat ${hi+1} of ${H.length}`:'';}
 $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.closest('.knob'))return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);});
 document.addEventListener('pointerup',()=>setTimeout(sync,0));
 
 /* ---------- wiring ---------- */
@@ -622,12 +685,23 @@ function fsUI(){const on=!!fsOn();$('fsIco').innerHTML=on?FS_OUT:FS_IN;$('fs').s
 if(canFs){$('fs').hidden=false;$('fs').addEventListener('click',()=>fsOn()?exitFs():enterFs());document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);}
 function sizeHpos(){$('gg')&&0;const g=$('gen');$('hpos').style.setProperty('--gw',g.offsetWidth+'px');$('hpos').style.left=g.offsetLeft+'px';}
 new ResizeObserver(sizeHpos).observe($('gen'));
-$('gen').addEventListener('click',()=>{enterFs();generate();if(!S.playing)play();});
+function genGo(){enterFs();generate();if(!S.playing)play();}
+$('gen').addEventListener('click',genGo);
 $('play').addEventListener('click',()=>S.playing?stop():play());
 $('clr').addEventListener('click',()=>{S.pat=S.pat.map((r,i)=>S.lock[i]?r:Array(16).fill(0));renderGrid();renderScribe();push();});
 $('dev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dev=b.dataset.d;
   document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderScribe();});
-addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.closest('button')){e.preventDefault();S.playing?stop():play();}});
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key;if(e.repeat&&k!=='ArrowLeft'&&k!=='ArrowRight')return;
+  if(k==='Enter'){e.preventDefault();genGo();}
+  else if(k===' '){e.preventDefault();S.playing?stop():play();}
+  else if((k==='ArrowLeft'||k==='ArrowRight')&&!e.target.closest('.knob')){e.preventDefault();go(k==='ArrowLeft'?-1:1);}
+  else if(k==='s'||k==='S'){e.preventDefault();$('save').click();}
+  else if(k==='l'||k==='L'){e.preventDefault();$('midiIn').click();}
+});
+$('midiIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importMidi(await f.arrayBuffer(),f.name);});
 generate();
 }
 </script>
